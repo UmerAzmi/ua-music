@@ -26,6 +26,7 @@ export interface Song {
   url: string;
   filename?: string;
   cover?: string;
+  palette?: [string, string];
   lyrics?: string | null;
 }
 

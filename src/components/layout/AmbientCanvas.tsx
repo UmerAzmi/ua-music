@@ -16,20 +16,20 @@ export function AmbientCanvas({ coverUrl }: AmbientCanvasProps) {
         />
       )}
 
-      {/* Smooth layered radial aurora gradients (pure CSS gradients, zero blur quad artifacts) */}
+      {/* Smooth layered radial aurora gradients (shift subtly with active album cover) */}
       <div
-        className="absolute -top-40 -right-36 h-[600px] w-[600px] rounded-full opacity-75"
+        className="absolute -top-40 -right-36 h-[600px] w-[600px] rounded-full opacity-80 transition-[background] duration-700"
         style={{
           background:
-            'radial-gradient(circle, rgba(225, 29, 72, 0.22) 0%, rgba(225, 29, 72, 0.06) 44%, transparent 72%)',
+            'radial-gradient(circle, var(--cover-tint-1, rgba(225, 29, 72, 0.22)) 0%, transparent 72%)',
         }}
       />
 
       <div
-        className="absolute -bottom-40 left-[8%] h-[560px] w-[560px] rounded-full opacity-65"
+        className="absolute -bottom-40 left-[8%] h-[560px] w-[560px] rounded-full opacity-70 transition-[background] duration-700"
         style={{
           background:
-            'radial-gradient(circle, rgba(190, 18, 60, 0.16) 0%, rgba(190, 18, 60, 0.04) 46%, transparent 72%)',
+            'radial-gradient(circle, var(--cover-tint-2, rgba(190, 18, 60, 0.16)) 0%, transparent 72%)',
         }}
       />
     </div>

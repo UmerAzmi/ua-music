@@ -21,7 +21,7 @@ export function ThemeToggle({ theme, onToggle }: ThemeToggleProps) {
   }
 
   return (
-    <Tooltip content={label} position="bottom">
+    <Tooltip content={label} position="bottom" align="end">
       <motion.button
         type="button"
         onClick={handleClick}

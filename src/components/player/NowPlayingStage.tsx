@@ -27,6 +27,7 @@ import {
 import type { RepeatMode, Song } from '../../types/music';
 import { cn, fmtTime } from '../../lib/utils';
 import { WaveformProgressBar } from '../ui/WaveformProgressBar';
+import { VolumeSlider } from '../ui/VolumeSlider';
 
 interface NowPlayingStageProps {
   open: boolean;
@@ -116,7 +117,7 @@ export function NowPlayingStage({
     stiffness: 200,
     damping: 24,
   });
-  const sleeveSheen = useMotionTemplate`radial-gradient(240px circle at ${sheenX}% ${sheenY}%, rgba(251, 113, 133, 0.28), transparent 68%)`;
+  const sleeveSheen = useMotionTemplate`radial-gradient(240px circle at ${sheenX}% ${sheenY}%, var(--cover-glow, rgba(251, 113, 133, 0.28)), transparent 68%)`;
 
   useEffect(() => {
     if (open) {
@@ -168,10 +169,10 @@ export function NowPlayingStage({
                   : { scale: 1, opacity: 0.3 }
               }
               transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute top-1/3 left-1/3 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[130px]"
+              className="absolute top-1/3 left-1/3 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[130px] transition-[background] duration-700"
               style={{
                 background:
-                  'radial-gradient(circle, rgba(225,29,72,0.34) 0%, transparent 70%)',
+                  'radial-gradient(circle, var(--cover-tint-1, rgba(225,29,72,0.34)) 0%, transparent 70%)',
               }}
             />
             <div
@@ -233,11 +234,16 @@ export function NowPlayingStage({
               onMouseLeave={resetArtPointer}
               className="relative flex shrink-0 items-center justify-center py-1 md:pr-10 lg:pr-12"
             >
-              {/* Directional crimson underglow */}
+              {/* Directional cover-tinted underglow */}
               <motion.div
                 aria-hidden="true"
-                style={{ x: glowOffsetX, y: glowOffsetY }}
-                className="pointer-events-none absolute h-[76%] w-[76%] rounded-3xl bg-[var(--accent)] opacity-40 blur-3xl"
+                style={{
+                  x: glowOffsetX,
+                  y: glowOffsetY,
+                  background:
+                    'linear-gradient(135deg, var(--cover-accent, var(--accent)), var(--cover-accent-2, var(--accent-bright)))',
+                }}
+                className="pointer-events-none absolute h-[76%] w-[76%] rounded-3xl opacity-45 blur-3xl transition-[background] duration-700"
               />
 
               {/* Vinyl Disc peeking behind right side of sleeve */}
@@ -486,15 +492,11 @@ export function NowPlayingStage({
                     <Volume2 className="h-4 w-4" aria-hidden="true" />
                   )}
                 </button>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.01}
+                <VolumeSlider
                   value={volume}
-                  onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
-                  aria-label="Volume"
-                  className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-[var(--surface-hover)] accent-[var(--accent)]"
+                  muted={muted}
+                  onChange={onVolumeChange}
+                  className="flex-1"
                 />
               </div>
             </div>

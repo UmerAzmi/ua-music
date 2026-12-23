@@ -29,13 +29,15 @@ export function WaveformProgressBar({
   const [width, setWidth] = useState(320);
   const [phase, setPhase] = useState(0);
   const [amp, setAmp] = useState(isPlaying ? 1 : 0);
+  const ampRef = useRef(isPlaying ? 1 : 0);
   const [dragging, setDragging] = useState(false);
   const [hoverPct, setHoverPct] = useState<number | null>(null);
 
-  const height = variant === 'stage' ? 30 : 20;
-  const midY = height / 2;
-  const maxAmp = variant === 'stage' ? 4.2 : 3.0;
-  const waveFreq = variant === 'stage' ? 0.14 : 0.17;
+  const height = variant === 'stage' ? 32 : 24;
+  const lineY = variant === 'stage' ? 21 : 16;
+  const maxWaveH = variant === 'stage' ? 10 : 7.5;
+  const lineThickness = variant === 'stage' ? 3.8 : 3.2;
+  const waveFreq = variant === 'stage' ? 0.105 : 0.13;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -47,10 +49,11 @@ export function WaveformProgressBar({
     return () => ro.disconnect();
   }, []);
 
-  // Animate wave phase when playing, ease amplitude smoothly to 0 when paused
+  // Animate wave smoothly when playing and collapse flush onto the baseline when paused
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
+      ampRef.current = 0;
       setAmp(0);
       return;
     }
@@ -62,18 +65,15 @@ export function WaveformProgressBar({
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const targetAmp = isPlaying ? 1 : 0;
+      const prev = ampRef.current;
+      const diff = targetAmp - prev;
+      const next =
+        Math.abs(diff) < 0.015 ? targetAmp : prev + diff * Math.min(1, dt * 8.5);
+      ampRef.current = next;
+      setAmp(next);
 
-      setAmp((prev) => {
-        const diff = targetAmp - prev;
-        if (Math.abs(diff) < 0.015) return targetAmp;
-        return prev + diff * Math.min(1, dt * 8);
-      });
-
-      if (isPlaying) {
-        setPhase((p) => (p + dt * 5.2) % (Math.PI * 2));
-      }
-
-      if (isPlaying || Math.abs(targetAmp - amp) >= 0.015) {
+      if (isPlaying || next > 0.02) {
+        setPhase((p) => (p + dt * 4.4) % (Math.PI * 2));
         raf = requestAnimationFrame(tick);
       }
     };
@@ -83,29 +83,32 @@ export function WaveformProgressBar({
   }, [isPlaying]);
 
   const clampedPct = Math.max(0, Math.min(100, progress));
-  const fillX = (clampedPct / 100) * width;
+  const fillX = (clampedPct / 100) * Math.max(4, width - 4);
+  const endX = Math.max(2, Math.min(width - 2, fillX));
 
-  // Build expressive wavy SVG path for played segment
-  const playedPath = useMemo(() => {
-    const endX = Math.max(2, fillX);
-    const currentAmp = maxAmp * amp;
-    if (currentAmp < 0.15) {
-      return `M 2 ${midY} L ${endX.toFixed(1)} ${midY}`;
+  // Build smooth soundwave crest resting purely ABOVE the straight progress line
+  const { crestPath, areaPath } = useMemo(() => {
+    const currentH = maxWaveH * amp;
+    if (currentH < 0.25 || endX <= 8) {
+      return { crestPath: '', areaPath: '' };
     }
 
-    const step = 4;
-    const pts: string[] = [];
+    const step = 3;
+    const crestPts: string[] = [];
     for (let x = 2; x <= endX; x += step) {
-      // Smooth envelope at start and playhead so endpoints sit cleanly centered
-      const edgeLeft = Math.min(1, x / 14);
-      const edgeRight = Math.min(1, (endX - x) / 14);
+      const edgeLeft = Math.min(1, (x - 2) / 16);
+      const edgeRight = Math.min(1, (endX - x) / 16);
       const envelope = Math.min(edgeLeft, edgeRight);
-      const y = midY + Math.sin(x * waveFreq - phase) * currentAmp * envelope;
-      pts.push(`${x === 2 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(2)}`);
+      const primary = 0.5 + 0.5 * Math.sin(x * waveFreq - phase);
+      const harmonic = 0.5 + 0.5 * Math.sin(x * (waveFreq * 1.85) + phase * 0.72);
+      const y = lineY - (primary * 0.66 + harmonic * 0.34) * currentH * envelope;
+      crestPts.push(`${x === 2 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(2)}`);
     }
-    pts.push(`L ${endX.toFixed(1)} ${midY}`);
-    return pts.join(' ');
-  }, [fillX, amp, phase, maxAmp, midY, waveFreq]);
+    crestPts.push(`L ${endX.toFixed(1)} ${lineY}`);
+    const crest = crestPts.join(' ');
+    const area = `${crest} L 2 ${lineY} Z`;
+    return { crestPath: crest, areaPath: area };
+  }, [endX, amp, phase, maxWaveH, lineY, waveFreq]);
 
   function pctFromEvent(clientX: number): number {
     const rect = containerRef.current?.getBoundingClientRect();
@@ -146,7 +149,8 @@ export function WaveformProgressBar({
     }
   }
 
-  const gradId = variant === 'stage' ? 'wave-grad-stage' : 'wave-grad-dock';
+  const gradId = variant === 'stage' ? 'cover-bar-grad-stage' : 'cover-bar-grad-dock';
+  const thumbX = Math.max(3, Math.min(width - 3, endX));
 
   return (
     <div
@@ -189,48 +193,77 @@ export function WaveformProgressBar({
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="var(--accent-deep)" />
-            <stop offset="65%" stopColor="var(--accent)" />
-            <stop offset="100%" stopColor="var(--accent-bright)" />
+          {/* userSpaceOnUse guarantees horizontal straight lines always render cleanly even when height=0 */}
+          <linearGradient
+            id={gradId}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="0"
+            x2={Math.max(4, width)}
+            y2="0"
+          >
+            <stop offset="0%" stopColor="var(--cover-accent, var(--accent))" />
+            <stop offset="55%" stopColor="var(--cover-accent-2, var(--accent-bright))" />
+            <stop offset="100%" stopColor="var(--cover-accent, var(--accent))" />
           </linearGradient>
         </defs>
 
-        {/* Unplayed track */}
+        {/* Full unplayed baseline track */}
         <line
-          x1={Math.max(2, fillX)}
-          y1={midY}
-          x2={Math.max(2, width - 2)}
-          y2={midY}
+          x1={2}
+          y1={lineY}
+          x2={Math.max(4, width - 2)}
+          y2={lineY}
           stroke="var(--border-strong)"
-          strokeWidth={variant === 'stage' ? 4 : 3}
+          strokeWidth={lineThickness}
           strokeLinecap="round"
         />
 
-        {/* Played animated wave path */}
-        <path
-          d={playedPath}
-          fill="none"
+        {/* Animated wave ribbon sitting on top of the plain progress line when playing */}
+        {areaPath && (
+          <path
+            d={areaPath}
+            fill={`url(#${gradId})`}
+            opacity={0.34}
+          />
+        )}
+        {crestPath && (
+          <path
+            d={crestPath}
+            fill="none"
+            stroke={`url(#${gradId})`}
+            strokeWidth={variant === 'stage' ? 1.8 : 1.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity={0.92}
+          />
+        )}
+
+        {/* Solid straight played line (always visible, paused or playing) */}
+        <line
+          x1={2}
+          y1={lineY}
+          x2={endX}
+          y2={lineY}
           stroke={`url(#${gradId})`}
-          strokeWidth={variant === 'stage' ? 4 : 3.2}
+          strokeWidth={lineThickness}
           strokeLinecap="round"
-          strokeLinejoin="round"
         />
 
-        {/* Subtle glowing playhead pill */}
+        {/* Playhead handle centered on the straight line */}
         <rect
-          x={Math.max(0, Math.min(width - 6, fillX - 3))}
-          y={midY - (variant === 'stage' ? 8 : 6)}
-          width={6}
-          height={variant === 'stage' ? 16 : 12}
-          rx={3}
+          x={thumbX - 2.5}
+          y={lineY - (variant === 'stage' ? 7 : 5.5)}
+          width={5}
+          height={variant === 'stage' ? 14 : 11}
+          rx={2.5}
           fill="#FFFFFF"
-          stroke="var(--accent)"
-          strokeWidth={1.5}
-          className="transition-transform duration-150 group-hover:scale-110"
+          stroke="var(--cover-accent, var(--accent))"
+          strokeWidth={1.4}
+          className="transition-transform duration-150 group-hover:scale-115"
           style={{
-            transformOrigin: `${fillX}px ${midY}px`,
-            filter: 'drop-shadow(0 0 6px var(--accent-glow))',
+            transformOrigin: `${thumbX}px ${lineY}px`,
+            filter: 'drop-shadow(0 0 6px var(--cover-glow, var(--accent-glow)))',
           }}
         />
       </svg>

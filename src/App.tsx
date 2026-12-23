@@ -17,6 +17,7 @@ import {
   tryAutoUnlockVault,
   unlockVaultWithPassphrase,
 } from './lib/vault';
+import { resolveCoverPalette } from './lib/albumColors';
 import { useTheme } from './hooks/useTheme';
 import { useAudioPlayer } from './hooks/useAudioPlayer';
 import { AmbientCanvas } from './components/layout/AmbientCanvas';
@@ -95,6 +96,17 @@ export function App() {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const player = useAudioPlayer(allSongs, showToast);
+
+  // Sync subtle dynamic cover-extracted gradient variables with the active song and theme
+  useEffect(() => {
+    const palette = resolveCoverPalette(player.current, theme);
+    const root = document.documentElement;
+    root.style.setProperty('--cover-accent', palette.accent1);
+    root.style.setProperty('--cover-accent-2', palette.accent2);
+    root.style.setProperty('--cover-glow', palette.glow);
+    root.style.setProperty('--cover-tint-1', palette.tint1);
+    root.style.setProperty('--cover-tint-2', palette.tint2);
+  }, [player.current, theme]);
 
   // Debounce search query smoothly
   useEffect(() => {

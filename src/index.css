@@ -180,7 +180,7 @@
 }
 
 .border-beam-ring {
-  background: linear-gradient(120deg, transparent 20%, var(--accent-bright) 50%, transparent 80%);
+  background: linear-gradient(120deg, transparent 16%, var(--cover-accent, var(--accent)) 45%, var(--cover-accent-2, var(--accent-bright)) 60%, transparent 84%);
   background-size: 250% 250%;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;

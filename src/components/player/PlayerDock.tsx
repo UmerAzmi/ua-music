@@ -22,6 +22,7 @@ import type { DrawerMode, RepeatMode, Song } from '../../types/music';
 import { cn, fmtTime } from '../../lib/utils';
 import { Tooltip } from '../ui/Tooltip';
 import { WaveformProgressBar } from '../ui/WaveformProgressBar';
+import { VolumeSlider } from '../ui/VolumeSlider';
 
 interface PlayerDockProps {
   currentSong: Song | null;
@@ -85,8 +86,12 @@ export function PlayerDock({
       {/* Mobile subtle top live line */}
       <div className="pointer-events-none absolute top-0 right-0 left-0 h-[2.5px] bg-[var(--border)] md:hidden">
         <div
-          className="h-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-bright)] transition-[width] duration-150"
-          style={{ width: `${pct}%` }}
+          className="h-full transition-[width,background] duration-150"
+          style={{
+            width: `${pct}%`,
+            background:
+              'linear-gradient(90deg, var(--cover-accent, var(--accent)), var(--cover-accent-2, var(--accent-bright)))',
+          }}
         />
       </div>
 
@@ -375,15 +380,11 @@ export function PlayerDock({
               </button>
             </Tooltip>
 
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
+            <VolumeSlider
               value={volume}
-              onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
-              aria-label="Volume"
-              className="h-1.5 w-20 cursor-pointer appearance-none rounded-full bg-[var(--surface-hover)] accent-[var(--accent)]"
+              muted={muted}
+              onChange={onVolumeChange}
+              className="w-20"
             />
           </div>
         </div>
