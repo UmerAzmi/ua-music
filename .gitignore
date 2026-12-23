@@ -2,3 +2,7 @@ Music/
 output/
 library.json
 .vault-pass
+node_modules/
+dist/
+*.tsbuildinfo
+

@@ -17,7 +17,7 @@ import readline from 'node:readline';
 const ITERATIONS = 250_000;
 const ROOT = process.cwd();
 const INPUT_PATH = path.join(ROOT, 'library.json');
-const OUTPUT_PATH = path.join(ROOT, 'library.vault');
+const OUTPUT_PATH = path.join(ROOT, 'public', 'library.vault');
 
 function askHidden(prompt) {
   return new Promise((resolve) => {

@@ -1,0 +1,393 @@
+import { motion } from 'motion/react';
+import {
+  Shuffle,
+  SkipBack,
+  RotateCcw,
+  RotateCw,
+  Play,
+  Pause,
+  SkipForward,
+  Repeat,
+  Repeat1,
+  Heart,
+  ListMusic,
+  MessageSquareQuote,
+  Info,
+  Maximize2,
+  Volume2,
+  VolumeX,
+  Music2,
+} from 'lucide-react';
+import type { DrawerMode, RepeatMode, Song } from '../../types/music';
+import { cn, fmtTime } from '../../lib/utils';
+import { Tooltip } from '../ui/Tooltip';
+import { WaveformProgressBar } from '../ui/WaveformProgressBar';
+
+interface PlayerDockProps {
+  currentSong: Song | null;
+  playing: boolean;
+  currentTime: number;
+  duration: number;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  volume: number;
+  muted: boolean;
+  isLiked: boolean;
+  activeDrawer: DrawerMode;
+  onTogglePlay: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onSeekPct: (pct: number) => void;
+  onSeekRelative: (secs: number) => void;
+  onToggleShuffle: () => void;
+  onCycleRepeat: () => void;
+  onVolumeChange: (val: number) => void;
+  onToggleMute: () => void;
+  onToggleLike: (id?: string) => void;
+  onToggleDrawer: (drawer: Exclude<DrawerMode, null>) => void;
+  onOpenNowPlaying: () => void;
+  onGoArtist: (artist?: string) => void;
+}
+
+export function PlayerDock({
+  currentSong,
+  playing,
+  currentTime,
+  duration,
+  shuffle,
+  repeat,
+  volume,
+  muted,
+  isLiked,
+  activeDrawer,
+  onTogglePlay,
+  onPrev,
+  onNext,
+  onSeekPct,
+  onSeekRelative,
+  onToggleShuffle,
+  onCycleRepeat,
+  onVolumeChange,
+  onToggleMute,
+  onToggleLike,
+  onToggleDrawer,
+  onOpenNowPlaying,
+  onGoArtist,
+}: PlayerDockProps) {
+  const effectiveDuration = duration || currentSong?.duration || 0;
+  const pct = effectiveDuration > 0 ? Math.min(100, (currentTime / effectiveDuration) * 100) : 0;
+
+  return (
+    <footer
+      aria-label="Audio player controls"
+      className="relative z-40 border-t border-[var(--border)] bg-[var(--surface-glass)] backdrop-blur-md md:mx-3 md:mb-3 md:rounded-2xl md:border md:border-[var(--border-strong)] md:shadow-[var(--shadow-lg)]"
+    >
+      {/* Mobile subtle top live line */}
+      <div className="pointer-events-none absolute top-0 right-0 left-0 h-[2.5px] bg-[var(--border)] md:hidden">
+        <div
+          className="h-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-bright)] transition-[width] duration-150"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+
+      <div className="grid h-[68px] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 md:h-[84px] md:grid-cols-[minmax(220px,1.05fr)_minmax(300px,1.8fr)_minmax(200px,1.05fr)] md:gap-4 md:px-5">
+        {/* Left: Current Track Card */}
+        <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              if (currentSong) onOpenNowPlaying();
+            }}
+            aria-label={currentSong ? 'Expand Now Playing' : 'No song selected'}
+            className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left transition-colors hover:bg-[var(--surface-hover)]/60"
+          >
+            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface-2)] shadow-[var(--shadow-sm)] md:h-13 md:w-13">
+              {currentSong?.cover ? (
+                <img
+                  src={currentSong.cover}
+                  alt=""
+                  className={cn(
+                    'h-full w-full object-cover transition-transform duration-500 group-hover:scale-105',
+                    playing && 'scale-[1.03]'
+                  )}
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-[var(--text-subtle)]">
+                  <Music2 className="h-5 w-5" aria-hidden="true" />
+                </div>
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold text-[var(--text)]">
+                {currentSong ? currentSong.title : 'Select a track'}
+              </div>
+              <div className="truncate text-xs text-[var(--text-muted)]">
+                {currentSong ? (
+                  <span
+                    role="link"
+                    tabIndex={-1}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onGoArtist(currentSong.artist);
+                    }}
+                    className="hover:text-[var(--accent-bright)] hover:underline"
+                  >
+                    {currentSong.artist || 'Unknown'}
+                  </span>
+                ) : (
+                  'Ready to stream'
+                )}
+              </div>
+            </div>
+          </button>
+
+          {currentSong && (
+            <Tooltip content={isLiked ? 'Unlike song' : 'Like song'} position="top">
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.8 }}
+                animate={isLiked ? { scale: [1, 1.25, 1] } : { scale: 1 }}
+                transition={{ duration: 0.25 }}
+                onClick={() => onToggleLike(currentSong.id)}
+                aria-label="Like current song"
+                aria-pressed={isLiked}
+                className={cn(
+                  'flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors',
+                  isLiked
+                    ? 'text-[var(--accent-bright)]'
+                    : 'text-[var(--text-subtle)] hover:bg-[var(--surface-hover)] hover:text-[var(--accent-bright)]'
+                )}
+              >
+                <Heart className={cn('h-[18px] w-[18px]', isLiked && 'fill-current')} aria-hidden="true" />
+              </motion.button>
+            </Tooltip>
+          )}
+        </div>
+
+        {/* Center: Controls + Expressive Wave Scrubber */}
+        <div className="flex flex-col items-center justify-center gap-1">
+          <div className="flex items-center gap-1 md:gap-1.5">
+            <div className="hidden md:inline-flex">
+              <Tooltip content="Shuffle (S)" position="top">
+                <button
+                  type="button"
+                  onClick={onToggleShuffle}
+                  aria-label="Shuffle"
+                  aria-pressed={shuffle}
+                  className={cn(
+                    'flex h-9 w-9 items-center justify-center rounded-full transition-colors',
+                    shuffle
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
+                      : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+                  )}
+                >
+                  <Shuffle className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </Tooltip>
+            </div>
+
+            <div className="hidden sm:inline-flex">
+              <Tooltip content="Previous (P)" position="top">
+                <button
+                  type="button"
+                  onClick={onPrev}
+                  aria-label="Previous track"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                >
+                  <SkipBack className="h-4 w-4 fill-current" aria-hidden="true" />
+                </button>
+              </Tooltip>
+            </div>
+
+            <div className="hidden lg:inline-flex">
+              <Tooltip content="Rewind 10s" position="top">
+                <button
+                  type="button"
+                  onClick={() => onSeekRelative(-10)}
+                  aria-label="Rewind 10 seconds"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-subtle)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </Tooltip>
+            </div>
+
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.07 }}
+              whileTap={{ scale: 0.94 }}
+              onClick={onTogglePlay}
+              aria-label={playing ? 'Pause' : 'Play'}
+              className="relative mx-1 flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[var(--accent)] to-[var(--accent-deep)] text-[var(--accent-fg)] shadow-[0_6px_22px_var(--accent-glow)]"
+            >
+              {playing ? (
+                <Pause className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
+              ) : (
+                <Play className="h-[18px] w-[18px] fill-current pl-0.5" aria-hidden="true" />
+              )}
+            </motion.button>
+
+            <div className="hidden lg:inline-flex">
+              <Tooltip content="Forward 10s" position="top">
+                <button
+                  type="button"
+                  onClick={() => onSeekRelative(10)}
+                  aria-label="Forward 10 seconds"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-subtle)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                >
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </Tooltip>
+            </div>
+
+            <Tooltip content="Next (N)" position="top">
+              <button
+                type="button"
+                onClick={onNext}
+                aria-label="Next track"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] md:h-9 md:w-9"
+              >
+                <SkipForward className="h-4 w-4 fill-current" aria-hidden="true" />
+              </button>
+            </Tooltip>
+
+            <div className="hidden md:inline-flex">
+              <Tooltip content={`Repeat: ${repeat}`} position="top">
+                <button
+                  type="button"
+                  onClick={onCycleRepeat}
+                  aria-label="Cycle repeat mode"
+                  className={cn(
+                    'flex h-9 w-9 items-center justify-center rounded-full transition-colors',
+                    repeat !== 'off'
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
+                      : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+                  )}
+                >
+                  {repeat === 'one' ? (
+                    <Repeat1 className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Repeat className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </Tooltip>
+            </div>
+          </div>
+
+          {/* Desktop Waveform Progress Bar */}
+          <div className="hidden w-full max-w-[540px] items-center gap-2.5 md:flex">
+            <span className="font-mono-code w-9 text-[11px] text-[var(--text-subtle)]">
+              {fmtTime(currentTime)}
+            </span>
+            <WaveformProgressBar
+              progress={pct}
+              duration={effectiveDuration}
+              isPlaying={playing}
+              onSeek={onSeekPct}
+              variant="dock"
+            />
+            <span className="font-mono-code w-9 text-right text-[11px] text-[var(--text-subtle)]">
+              {fmtTime(effectiveDuration)}
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Drawers + Expand + Volume */}
+        <div className="hidden items-center justify-end gap-1 md:flex">
+          <Tooltip content="Up Next Queue (Q)" position="top" disabled={activeDrawer === 'queue'}>
+            <button
+              type="button"
+              onClick={() => onToggleDrawer('queue')}
+              aria-label="Toggle Queue"
+              aria-expanded={activeDrawer === 'queue'}
+              className={cn(
+                'flex h-9 w-9 items-center justify-center rounded-full transition-colors',
+                activeDrawer === 'queue'
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
+                  : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+              )}
+            >
+              <ListMusic className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </Tooltip>
+
+          <Tooltip content="Lyrics" position="top" disabled={activeDrawer === 'lyrics'}>
+            <button
+              type="button"
+              onClick={() => onToggleDrawer('lyrics')}
+              aria-label="Toggle Lyrics"
+              aria-expanded={activeDrawer === 'lyrics'}
+              className={cn(
+                'flex h-9 w-9 items-center justify-center rounded-full transition-colors',
+                activeDrawer === 'lyrics'
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
+                  : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+              )}
+            >
+              <MessageSquareQuote className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </Tooltip>
+
+          <Tooltip content="Track info" position="top" disabled={activeDrawer === 'details'}>
+            <button
+              type="button"
+              onClick={() => onToggleDrawer('details')}
+              aria-label="Toggle Track Info"
+              aria-expanded={activeDrawer === 'details'}
+              className={cn(
+                'flex h-9 w-9 items-center justify-center rounded-full transition-colors',
+                activeDrawer === 'details'
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
+                  : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+              )}
+            >
+              <Info className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </Tooltip>
+
+          {currentSong && (
+            <Tooltip content="Immersive Now Playing" position="top">
+              <button
+                type="button"
+                onClick={onOpenNowPlaying}
+                aria-label="Open Now Playing"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+              >
+                <Maximize2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </Tooltip>
+          )}
+
+          <div className="ml-1.5 hidden items-center gap-2 lg:flex">
+            <Tooltip content="Mute / Unmute (M)" position="top">
+              <button
+                type="button"
+                onClick={onToggleMute}
+                aria-label={muted || volume === 0 ? 'Unmute' : 'Mute'}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+              >
+                {muted || volume === 0 ? (
+                  <VolumeX className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </Tooltip>
+
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={volume}
+              onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
+              aria-label="Volume"
+              className="h-1.5 w-20 cursor-pointer appearance-none rounded-full bg-[var(--surface-hover)] accent-[var(--accent)]"
+            />
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}

@@ -1,0 +1,244 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Syne';
+  src: url('./assets/fonts/Syne-Variable.ttf') format('truetype');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  --bg:            #07070a;
+  --bg-deep:       #040406;
+  --bg-alt:        #0d0d12;
+  --surface:       #121218;
+  --surface-2:     #191922;
+  --surface-hover: #22222e;
+  --surface-glass: rgba(14, 14, 20, 0.80);
+  --rail-bg:       rgba(14, 14, 19, 0.72);
+
+  --text:          #f7f7f9;
+  --text-muted:    #b3b3c2;
+  --text-subtle:   #868699;
+
+  --border:        rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --accent:        #e11d48;
+  --accent-deep:   #be123c;
+  --accent-bright: #fb7185;
+  --accent-fg:     #ffffff;
+  --accent-soft:   rgba(225, 29, 72, 0.14);
+  --accent-border: rgba(225, 29, 72, 0.36);
+  --accent-glow:   rgba(225, 29, 72, 0.34);
+
+  --success:       #34d399;
+  --danger:        #fca5a5;
+  --spotlight:     rgba(225, 29, 72, 0.17);
+  --grid-line:     rgba(255, 255, 255, 0.032);
+  --scrim:         rgba(5, 5, 8, 0.76);
+
+  --shadow-sm:     0 2px 12px rgba(0, 0, 0, 0.30);
+  --shadow-md:     0 14px 36px rgba(0, 0, 0, 0.46);
+  --shadow-lg:     0 28px 68px rgba(0, 0, 0, 0.65);
+
+  --font-display:  'Syne', system-ui, sans-serif;
+  --font-sans:     'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono:     'JetBrains Mono', ui-monospace, monospace;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg:            #f9f6f2;
+  --bg-deep:       #efeae2;
+  --bg-alt:        #f2ede6;
+  --surface:       #ffffff;
+  --surface-2:     #f4efe8;
+  --surface-hover: #eae3da;
+  --surface-glass: rgba(255, 253, 250, 0.86);
+  --rail-bg:       rgba(255, 255, 255, 0.78);
+
+  --text:          #161314;
+  --text-muted:    #564f50;
+  --text-subtle:   #766e6e;
+
+  --border:        rgba(22, 19, 20, 0.09);
+  --border-strong: rgba(22, 19, 20, 0.18);
+
+  --accent:        #be123c;
+  --accent-deep:   #9f1239;
+  --accent-bright: #e11d48;
+  --accent-fg:     #ffffff;
+  --accent-soft:   rgba(190, 18, 60, 0.09);
+  --accent-border: rgba(190, 18, 60, 0.30);
+  --accent-glow:   rgba(190, 18, 60, 0.22);
+
+  --success:       #15803d;
+  --danger:        #b91c1c;
+  --spotlight:     rgba(190, 18, 60, 0.11);
+  --grid-line:     rgba(22, 19, 20, 0.042);
+  --scrim:         rgba(20, 15, 16, 0.45);
+
+  --shadow-sm:     0 2px 10px rgba(24, 18, 16, 0.05);
+  --shadow-md:     0 12px 30px rgba(24, 18, 16, 0.09);
+  --shadow-lg:     0 24px 56px rgba(24, 18, 16, 0.14);
+}
+
+/* Circular View Transitions Wipe */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: theme-reveal 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0px at var(--theme-x, 90%) var(--theme-y, 36px));
+  }
+  to {
+    clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 90%) var(--theme-y, 36px));
+  }
+}
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+    overflow: hidden;
+    max-width: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    font-feature-settings: "ss04" 1;
+    letter-spacing: -0.02em;
+    line-height: 1.24;
+  }
+
+  .font-mono-code {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--accent-border); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle Architectural Grid */
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Magic UI Border Beam */
+@keyframes border-beam-run {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.border-beam-ring {
+  background: linear-gradient(120deg, transparent 20%, var(--accent-bright) 50%, transparent 80%);
+  background-size: 250% 250%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: border-beam-run 3.4s linear infinite;
+}
+
+/* Skeleton Shimmer */
+@keyframes shimmer-run {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-hover) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer-run 1.35s infinite linear;
+}
+
+/* Vinyl & Equalizer Animations */
+@keyframes vinyl-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.animate-vinyl {
+  animation: vinyl-spin 16s linear infinite;
+}
+
+.animate-vinyl-paused {
+  animation-play-state: paused;
+}
+
+@keyframes eq-bar {
+  0%, 100% { transform: scaleY(0.28); }
+  50%      { transform: scaleY(1); }
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq-bar 0.78s ease-in-out infinite;
+}
+
+.eq-bar-paused {
+  animation-play-state: paused;
+}
+
+/* Native 60fps Track Row Virtualization */
+.song-row-perf {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 60px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-vinyl,
+  .eq-bar,
+  .border-beam-ring,
+  .skeleton-shimmer {
+    animation: none !important;
+  }
+}
