@@ -55,13 +55,21 @@ export interface Playlist {
   songIds: string[];
 }
 
+export interface VaultKeySlot {
+  id: string;
+  salt: string;
+  iv: string;
+  wrappedKey: string;
+}
+
 export interface VaultFile {
   v: number;
   alg: string;
   iter: number;
-  salt: string;
+  salt?: string;
   iv: string;
   data: string;
+  keys?: VaultKeySlot[];
 }
 
 export interface ToastMessage {

@@ -10,16 +10,30 @@ UA Music now uses an **AES-256-GCM Encrypted Vault** (`public/library.vault`) in
 - On any unknown device or browser, visitors only see the Lock Screen and cannot read `library.vault`.
 - You can click **Lock Vault** in the sidebar at any time on a shared computer.
 
-### How to Change Your Passphrase (or Update Songs)
+### How to Change Passphrases or Add Multiple Users
 
-Whenever you change your password or regenerate `library.json` with `generate_library.py`, run:
+`public/library.vault` uses **v2 multi-user key wrapping** (`PBKDF2-SHA256` 250,000 iterations + `AES-256-GCM`), so you can have **one owner password** or give **separate users their own individual passwords**:
 
-```bash
-node encrypt_vault.mjs "your-private-passphrase"
-```
+- **Set/change your single owner password:**
+  ```bash
+  node encrypt_vault.mjs "your-private-passphrase"
+  ```
+- **Add another user with a separate password (without needing other users' passwords):**
+  ```bash
+  node encrypt_vault.mjs add "friend" "their-password" "your-existing-password"
+  ```
+- **Set multiple users at once (also rotates the master vault key when revoking someone):**
+  ```bash
+  node encrypt_vault.mjs set "owner:YourPass" "friend1:TheirPass"
+  ```
+- **List or remove a user slot:**
+  ```bash
+  node encrypt_vault.mjs list
+  node encrypt_vault.mjs remove "friend1"
+  ```
 
-Then commit and push `public/library.vault` (`git add public/library.vault && git commit -m "Update encrypted vault" && git push`).
-*(Never put your real passphrase inside any tracked file.)*
+After updating songs (`generate_library.py` -> `python extract_palettes.py`) or changing users, commit and push `public/library.vault` (`git add public/library.vault && git commit -m "Update encrypted vault" && git push`).
+*(Never put real passphrases inside any tracked file.)*
 
 ---
 

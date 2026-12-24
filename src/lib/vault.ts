@@ -20,7 +20,8 @@ export async function fetchVault(): Promise<VaultFile | null> {
 export async function deriveVaultKey(
   passphrase: string,
   saltBytes: Uint8Array<ArrayBuffer>,
-  iterations: number
+  iterations: number,
+  extractable = true
 ): Promise<CryptoKey> {
   const enc = new TextEncoder();
   const baseKey = await crypto.subtle.importKey(
@@ -40,7 +41,7 @@ export async function deriveVaultKey(
     },
     baseKey,
     { name: 'AES-GCM', length: 256 },
-    true,
+    extractable,
     ['decrypt']
   );
 }
@@ -79,6 +80,41 @@ export async function tryAutoUnlockVault(vault: VaultFile): Promise<Song[] | nul
   }
 }
 
+async function unwrapMultiUserKey(
+  vault: VaultFile,
+  passphrase: string,
+  extractable: boolean
+): Promise<CryptoKey | null> {
+  const slots = vault.keys || [];
+  const iterations = vault.iter || 250_000;
+
+  for (const slot of slots) {
+    try {
+      const kek = await deriveVaultKey(
+        passphrase,
+        b64ToBytes(slot.salt),
+        iterations,
+        false
+      );
+      const rawDek = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: b64ToBytes(slot.iv) },
+        kek,
+        b64ToBytes(slot.wrappedKey)
+      );
+      return await crypto.subtle.importKey(
+        'raw',
+        rawDek,
+        { name: 'AES-GCM', length: 256 },
+        extractable,
+        ['decrypt']
+      );
+    } catch {
+      // Passphrase did not match this slot; try next slot
+    }
+  }
+  return null;
+}
+
 export async function unlockVaultWithPassphrase(
   vault: VaultFile,
   passphrase: string,
@@ -87,8 +123,22 @@ export async function unlockVaultWithPassphrase(
   if (!window.crypto?.subtle) {
     throw new Error('Web Crypto requires HTTPS or localhost.');
   }
-  const salt = b64ToBytes(vault.salt);
-  const aesKey = await deriveVaultKey(passphrase, salt, vault.iter || 250_000);
+
+  let aesKey: CryptoKey | null = null;
+
+  if (vault.v >= 2 && Array.isArray(vault.keys) && vault.keys.length > 0) {
+    aesKey = await unwrapMultiUserKey(vault, passphrase, rememberDevice);
+    if (!aesKey) {
+      throw new Error('Incorrect passphrase.');
+    }
+  } else {
+    if (!vault.salt) {
+      throw new Error('Corrupt vault header.');
+    }
+    const salt = b64ToBytes(vault.salt);
+    aesKey = await deriveVaultKey(passphrase, salt, vault.iter || 250_000, rememberDevice);
+  }
+
   const songs = await decryptVaultWithKey(vault, aesKey);
 
   if (rememberDevice) {
