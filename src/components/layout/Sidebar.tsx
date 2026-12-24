@@ -8,11 +8,9 @@ import {
   ListMusic,
   Plus,
   Lock,
-  Play,
-  Pause,
   ShieldCheck,
 } from 'lucide-react';
-import type { Playlist, Song, ViewMode } from '../../types/music';
+import type { Playlist, ViewMode } from '../../types/music';
 import { cn } from '../../lib/utils';
 import { BrandMark } from '../ui/BrandMark';
 
@@ -21,7 +19,6 @@ interface SidebarProps {
   activePlaylistId: string | null;
   playlists: Playlist[];
   likedCount: number;
-  currentSong: Song | null;
   playing: boolean;
   hasVault: boolean;
   mobileOpen: boolean;
@@ -30,8 +27,6 @@ interface SidebarProps {
   onSelectPlaylist: (id: string) => void;
   onNewPlaylist: () => void;
   onLockVault: () => void;
-  onTogglePlay: () => void;
-  onOpenNowPlaying: () => void;
 }
 
 const NAV_ITEMS: { id: ViewMode; label: string; icon: React.ReactNode }[] = [
@@ -47,7 +42,6 @@ export function Sidebar({
   activePlaylistId,
   playlists,
   likedCount,
-  currentSong,
   playing,
   hasVault,
   mobileOpen,
@@ -56,8 +50,6 @@ export function Sidebar({
   onSelectPlaylist,
   onNewPlaylist,
   onLockVault,
-  onTogglePlay,
-  onOpenNowPlaying,
 }: SidebarProps) {
   const railContent = (
     <div className="relative flex h-full flex-col overflow-hidden">
@@ -199,54 +191,6 @@ export function Sidebar({
           </div>
         )}
       </div>
-
-      {/* Live Mini Now-Playing Widget inside Rail */}
-      {currentSong && (
-        <div className="relative z-10 mx-3 mb-2 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/80 p-2.5">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onOpenNowPlaying}
-              className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-            >
-              <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-                {currentSong.cover ? (
-                  <img
-                    src={currentSong.cover}
-                    alt=""
-                    className={cn(
-                      'h-full w-full object-cover',
-                      playing && 'scale-105 transition-transform duration-500'
-                    )}
-                  />
-                ) : (
-                  <Music2 className="m-auto mt-2 h-4 w-4 text-[var(--text-subtle)]" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-semibold text-[var(--text)]">
-                  {currentSong.title}
-                </div>
-                <div className="truncate text-[11px] text-[var(--text-muted)]">
-                  {currentSong.artist || 'Unknown'}
-                </div>
-              </div>
-            </button>
-            <button
-              type="button"
-              onClick={onTogglePlay}
-              aria-label={playing ? 'Pause' : 'Play'}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-[0_2px_10px_var(--accent-glow)] transition-transform hover:scale-105"
-            >
-              {playing ? (
-                <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-              ) : (
-                <Play className="h-3.5 w-3.5 fill-current pl-0.5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Footer Actions */}
       <div className="relative z-10 flex flex-col gap-2 border-t border-[var(--border)] p-3">

@@ -525,7 +525,6 @@ export function App() {
                 activePlaylistId={activePlaylistId}
                 playlists={player.playlists}
                 likedCount={player.likedIds.size}
-                currentSong={player.current}
                 playing={player.playing}
                 hasVault={Boolean(vaultFile)}
                 mobileOpen={mobileMenuOpen}
@@ -538,8 +537,6 @@ export function App() {
                 }}
                 onNewPlaylist={openNewPlaylistModal}
                 onLockVault={handleLockVault}
-                onTogglePlay={player.togglePlay}
-                onOpenNowPlaying={() => setNpOpen(true)}
               />
 
               <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
