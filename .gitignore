@@ -1,7 +1,12 @@
 Music/
 output/
+covers/
 library.json
 .vault-pass
+.sync-config.json
+.sync-covers/
+__pycache__/
+*.pyc
 node_modules/
 dist/
 *.tsbuildinfo

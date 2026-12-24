@@ -7,6 +7,8 @@
  *
  * Commands:
  *   node encrypt_vault.mjs "your-secret-passphrase"
+ *   node encrypt_vault.mjs update ["existing-passphrase"]
+ *   node encrypt_vault.mjs decrypt [output-json] ["existing-passphrase"]
  *   node encrypt_vault.mjs set "owner:Pass1" "friend:Pass2"
  *   node encrypt_vault.mjs add "friend" "FriendPass" ["ExistingPass"]
  *   node encrypt_vault.mjs remove "friend"
@@ -237,6 +239,62 @@ async function cmdRemove(label) {
   console.log('Note: For complete key rotation after revoking someone, re-run `node encrypt_vault.mjs set ...` with your remaining users.');
 }
 
+async function cmdDecrypt(outPathArg, existingPassArg) {
+  if (!fs.existsSync(OUTPUT_PATH)) {
+    console.error('Error: public/library.vault not found.');
+    process.exit(1);
+  }
+  const vault = JSON.parse(fs.readFileSync(OUTPUT_PATH, 'utf8'));
+  const existingPass =
+    existingPassArg ||
+    process.env.UA_VAULT_PASSPHRASE ||
+    (await ask('Enter an existing vault passphrase to decrypt: '));
+  let dek;
+  try {
+    dek = unwrapExistingDek(vault, existingPass);
+  } catch {
+    dek = null;
+  }
+  if (!dek) {
+    console.error('Error: Existing passphrase did not match any slot.');
+    process.exit(1);
+  }
+  const plainBuf = aesGcmDecrypt(dek, vault.iv, vault.data);
+  const parsed = JSON.parse(plainBuf.toString('utf8'));
+  const dest = outPathArg ? path.resolve(ROOT, outPathArg) : INPUT_PATH;
+  fs.writeFileSync(dest, JSON.stringify(parsed, null, 2), 'utf8');
+  const count = Array.isArray(parsed) ? parsed.length : (parsed.songs?.length || 0);
+  console.log(`Decrypted ${count} songs -> ${path.relative(ROOT, dest)}`);
+}
+
+async function cmdUpdate(existingPassArg) {
+  if (!fs.existsSync(OUTPUT_PATH)) {
+    console.error('Error: public/library.vault not found.');
+    process.exit(1);
+  }
+  const vault = JSON.parse(fs.readFileSync(OUTPUT_PATH, 'utf8'));
+  const existingPass =
+    existingPassArg ||
+    process.env.UA_VAULT_PASSPHRASE ||
+    (await ask('Enter an existing vault passphrase to update encrypted catalog: '));
+  let dek;
+  try {
+    dek = unwrapExistingDek(vault, existingPass);
+  } catch {
+    dek = null;
+  }
+  if (!dek) {
+    console.error('Error: Existing passphrase did not match any slot.');
+    process.exit(1);
+  }
+  const { buffer, songCount } = readLibraryBuffer();
+  const keys =
+    vault.v >= 2 && Array.isArray(vault.keys) && vault.keys.length > 0
+      ? vault.keys
+      : [wrapDekForUser('owner', existingPass, dek)];
+  writeVault(keys, dek, buffer, songCount);
+}
+
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
 
@@ -244,6 +302,8 @@ async function main() {
   if (cmd === 'set') return cmdSet(rest);
   if (cmd === 'add') return cmdAdd(rest[0], rest[1], rest[2]);
   if (cmd === 'remove') return cmdRemove(rest[0]);
+  if (cmd === 'decrypt') return cmdDecrypt(rest[0], rest[1]);
+  if (cmd === 'update') return cmdUpdate(rest[0]);
 
   let passphrase = cmd || process.env.UA_VAULT_PASSPHRASE || '';
   if (!passphrase) {

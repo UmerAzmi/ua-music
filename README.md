@@ -68,6 +68,8 @@ npm install
 npm run dev
 ```
 
+To automatically scan your Android phone's `Music` folder, upload only new tracks & covers to Cloudflare R2, update `library.json`, re-encrypt `public/library.vault`, and push to GitHub in 1 tap, see [ANDROID_SYNC.md](ANDROID_SYNC.md) (`sync_music.py`).
+
 To extract album palettes, update the encrypted vault, and build for production:
 
 ```bash
