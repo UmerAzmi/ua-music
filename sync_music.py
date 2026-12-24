@@ -2,28 +2,35 @@
 """
 sync_music.py - Automatic Android (Termux) + Laptop Sync for UA Music.
 
+Works in two modes seamlessly:
+1. Full Git Repo Mode (when run inside a cloned ua-music git checkout on laptop).
+2. Standalone Phone Mode (when placed in a small ~/ua-sync/ folder on Android -
+   NO git clone needed! Fetches and pushes ONLY public/library.vault directly via GitHub API).
+
 Automatically:
-1. Pulls latest git state and decrypts public/library.vault (keeping all user slots intact).
-2. Scans your local Music folder for any new/untracked audio files (.mp3, .m4a, .aac).
-3. Extracts tags, lyrics, album covers, and 2-color album cover palettes.
-4. Uploads only missing audio + cover files to Cloudflare R2 (Music/ and covers/).
-5. Updates library.json, re-encrypts public/library.vault (preserving owner/friend slots),
-   and pushes to GitHub so GitHub Pages deploys automatically.
+- Syncs latest public/library.vault from GitHub and decrypts your catalog.
+- Scans your Music folder (excluding Ringtones, Recordings, Unknown) for new audio.
+- Extracts ID3/MP4 tags, lyrics, album covers, and 2-color cover palettes.
+- Uploads only missing audio + covers to Cloudflare R2 (Music/ and covers/).
+- Updates public/library.vault (keeping all owner & friend slots intact) and publishes live!
 
 Usage:
-  python sync_music.py              # Full sync (interactive setup on first run)
-  python sync_music.py --auto       # Unattended sync (for Termux:Widget home shortcut)
+  python sync_music.py --setup      # One-time setup wizard
+  python sync_music.py --auto       # Unattended sync (for Android home-screen shortcut)
   python sync_music.py --dry-run    # Preview what new songs & covers would sync
 """
 
 import argparse
+import base64
 import getpass
 import hashlib
 import json
 import os
 import subprocess
 import sys
+import urllib.error
 import urllib.parse
+import urllib.request
 from pathlib import Path
 
 try:
@@ -43,6 +50,8 @@ COVERS_CACHE = ROOT / ".sync-covers"
 AUDIO_EXTS = {".mp3", ".m4a", ".aac"}
 DEFAULT_R2_PUBLIC_URL = "https://pub-24dbba953b5b4b12a9fdbd968454f295.r2.dev"
 DEFAULT_ANDROID_MUSIC = "/storage/emulated/0/Music"
+DEFAULT_GITHUB_REPO = "UmerAzmi/ua-music"
+DEFAULT_EXCLUDED_DIRS = {"ringtones", "recordings", "unknown"}
 
 
 def safe_filename(text: str) -> str:
@@ -58,6 +67,58 @@ def make_id(artist: str, title: str, filename: str) -> str:
 
 def encode_url_segment(name: str) -> str:
     return urllib.parse.quote(name, safe="-_.!~*'()")
+
+
+def is_git_repo() -> bool:
+    return (ROOT / ".git").exists()
+
+
+def github_request(url: str, token: str, method: str = "GET", body: dict | None = None) -> dict:
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "UA-Music-Sync/1.0",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def pull_vault_via_github_api(repo: str, token: str) -> str:
+    url = f"https://api.github.com/repos/{repo}/contents/public/library.vault?ref=main"
+    res = github_request(url, token)
+    raw = base64.b64decode(res["content"])
+    VAULT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    VAULT_PATH.write_bytes(raw)
+    return res["sha"]
+
+
+def push_vault_via_github_api(repo: str, token: str, sha: str, new_count: int) -> None:
+    if not token:
+        raise RuntimeError(
+            "Missing github_token in .sync-config.json. Run `python sync_music.py --setup`."
+        )
+    url = f"https://api.github.com/repos/{repo}/contents/public/library.vault"
+    content_b64 = base64.b64encode(VAULT_PATH.read_bytes()).decode("ascii")
+    msg = f"Sync {new_count} new track{'s' if new_count != 1 else ''} to vault"
+    github_request(
+        url,
+        token,
+        method="PUT",
+        body={
+            "message": msg,
+            "content": content_b64,
+            "sha": sha,
+            "branch": "main",
+        },
+    )
 
 
 def read_audio_metadata(filepath: Path) -> tuple[dict, bytes | None, str | None]:
@@ -147,7 +208,7 @@ def prompt_or_load_config(reconfigure: bool = False) -> dict:
     print("=" * 56)
     print("  UA Music - First-Time Automatic Sync Setup")
     print("=" * 56)
-    print("Values are saved locally in .sync-config.json (gitignored).\n")
+    print("Saved locally only in .sync-config.json (never committed).\n")
 
     default_music = (
         DEFAULT_ANDROID_MUSIC
@@ -165,15 +226,25 @@ def prompt_or_load_config(reconfigure: bool = False) -> dict:
     r2_secret_key = getpass.getpass("R2 Secret Access Key (hidden): ").strip()
     vault_pass = getpass.getpass("Owner Vault Passphrase (hidden): ").strip()
 
+    github_repo = input(f"GitHub Repo [{DEFAULT_GITHUB_REPO}]: ").strip() or DEFAULT_GITHUB_REPO
+    github_token = ""
+    if not is_git_repo():
+        print("\nStandalone mode (no repo clone): enter a GitHub token with Contents read/write")
+        print("permission on ua-music so updates publish straight to GitHub.")
+        github_token = getpass.getpass("GitHub Personal Access Token (hidden): ").strip()
+
     cfg = {
         "music_dir": music_dir,
         "recursive": True,
+        "excluded_dirs": sorted(DEFAULT_EXCLUDED_DIRS),
         "r2_public_url": r2_public,
         "r2_account_id": r2_account_id,
         "r2_bucket": r2_bucket,
         "r2_access_key_id": r2_access_key,
         "r2_secret_access_key": r2_secret_key,
         "vault_passphrase": vault_pass,
+        "github_repo": github_repo,
+        "github_token": github_token,
         "audio_prefix": "Music",
         "covers_prefix": "covers",
     }
@@ -221,21 +292,25 @@ def list_r2_keys(client, bucket: str, prefix: str) -> set[str]:
     return existing
 
 
-def scan_local_audio(music_dir: Path, recursive: bool) -> list[Path]:
+def scan_local_audio(music_dir: Path, recursive: bool, excluded_dirs: set[str]) -> list[Path]:
     if not music_dir.exists():
         raise RuntimeError(f"Music folder not found: {music_dir}")
     iterator = music_dir.rglob("*") if recursive else music_dir.iterdir()
-    files = [
-        p
-        for p in iterator
-        if p.is_file() and p.suffix.lower() in AUDIO_EXTS and not p.name.startswith(".")
-    ]
+    files: list[Path] = []
+    for p in iterator:
+        if not p.is_file() or p.suffix.lower() not in AUDIO_EXTS or p.name.startswith("."):
+            continue
+        try:
+            rel_parts = p.relative_to(music_dir).parts
+            if rel_parts and rel_parts[0].lower() in excluded_dirs:
+                continue
+        except ValueError:
+            pass
+        files.append(p)
     return sorted(files, key=lambda p: p.name.lower())
 
 
-def git_pull_and_push(push_changes: bool, new_count: int) -> None:
-    if not push_changes:
-        return
+def git_commit_and_push(new_count: int) -> None:
     print("Committing & pushing updated public/library.vault...")
     subprocess.run(["git", "add", "public/library.vault"], cwd=str(ROOT), check=True)
     diff = subprocess.run(
@@ -247,7 +322,6 @@ def git_pull_and_push(push_changes: bool, new_count: int) -> None:
     msg = f"Sync {new_count} new track{'s' if new_count != 1 else ''} to vault"
     subprocess.run(["git", "commit", "-m", msg], cwd=str(ROOT), check=True)
     subprocess.run(["git", "push", "origin", "main"], cwd=str(ROOT), check=True)
-    print("Pushed to GitHub! Live site will update in ~20 seconds.")
 
 
 def main() -> None:
@@ -255,8 +329,8 @@ def main() -> None:
     parser.add_argument("--setup", action="store_true", help="Re-enter R2 & folder configuration")
     parser.add_argument("--auto", action="store_true", help="Run non-interactively")
     parser.add_argument("--dry-run", action="store_true", help="Preview new tracks without uploading or writing")
-    parser.add_argument("--no-pull", action="store_true", help="Skip initial git pull")
-    parser.add_argument("--no-push", action="store_true", help="Skip git commit & push")
+    parser.add_argument("--no-pull", action="store_true", help="Skip fetching latest vault from GitHub")
+    parser.add_argument("--no-push", action="store_true", help="Skip pushing updated vault to GitHub")
     parser.add_argument("--skip-r2", action="store_true", help="Skip R2 check/upload (local test mode)")
     args = parser.parse_args()
 
@@ -273,11 +347,19 @@ def main() -> None:
     if not vault_pass:
         raise SystemExit("Vault passphrase missing. Run `python sync_music.py --setup`.")
 
-    if not args.no_pull and not args.dry_run:
-        print("Pulling latest repository changes...")
-        subprocess.run(["git", "pull", "--rebase", "--autostash"], cwd=str(ROOT), check=False)
+    use_git = is_git_repo()
+    remote_vault_sha = ""
+    repo_slug = cfg.get("github_repo", DEFAULT_GITHUB_REPO)
+    gh_token = cfg.get("github_token", "")
 
-    # Ensure local library.json matches the latest vault cleanly
+    if not args.no_pull and not args.dry_run:
+        if use_git:
+            print("Pulling latest repository changes...")
+            subprocess.run(["git", "pull", "--rebase", "--autostash"], cwd=str(ROOT), check=False)
+        else:
+            print("Fetching latest library.vault from GitHub...")
+            remote_vault_sha = pull_vault_via_github_api(repo_slug, gh_token)
+
     if VAULT_PATH.exists():
         print("Decrypting public/library.vault...")
         run_node_vault(["decrypt", "library.json"], vault_pass)
@@ -289,8 +371,9 @@ def main() -> None:
     known_ids = {s.get("id", "") for s in songs if s.get("id")}
 
     music_dir = Path(cfg["music_dir"])
-    local_files = scan_local_audio(music_dir, cfg.get("recursive", True))
-    print(f"Found {len(local_files)} audio files in {music_dir}")
+    excluded_dirs = {d.lower() for d in cfg.get("excluded_dirs", list(DEFAULT_EXCLUDED_DIRS))}
+    local_files = scan_local_audio(music_dir, cfg.get("recursive", True), excluded_dirs)
+    print(f"Found {len(local_files)} music tracks in {music_dir} (skipping {sorted(excluded_dirs)})")
 
     audio_prefix = cfg.get("audio_prefix", "Music").strip("/")
     covers_prefix = cfg.get("covers_prefix", "covers").strip("/")
@@ -422,7 +505,16 @@ def main() -> None:
         )
         print("Re-encrypting public/library.vault (preserving all existing user slots)...")
         run_node_vault(["update"], vault_pass)
-        git_pull_and_push(push_changes=not args.no_push, new_count=len(added_songs))
+
+        if not args.no_push:
+            if use_git:
+                git_commit_and_push(len(added_songs))
+            else:
+                if not remote_vault_sha:
+                    remote_vault_sha = pull_vault_via_github_api(repo_slug, gh_token)
+                print("Uploading updated library.vault via GitHub API...")
+                push_vault_via_github_api(repo_slug, gh_token, remote_vault_sha, len(added_songs))
+            print("Published! Live GitHub Pages site updates in ~20 seconds.")
 
     print(
         f"\nSync summary: +{len(added_songs)} tracks, {uploaded_audio} audio uploaded, {uploaded_covers} covers uploaded."
