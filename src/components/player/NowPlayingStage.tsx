@@ -29,6 +29,7 @@ import { cn, fmtTime } from '../../lib/utils';
 import { WaveformProgressBar } from '../ui/WaveformProgressBar';
 import { VolumeSlider } from '../ui/VolumeSlider';
 import { BracketWaveform } from '../ui/BracketWaveform';
+import { QueueWheel } from './QueueWheel';
 
 interface NowPlayingStageProps {
   open: boolean;
@@ -88,10 +89,11 @@ export function NowPlayingStage({
   onJumpQueue,
 }: NowPlayingStageProps) {
   const [sideTab, setSideTab] = useState<'lyrics' | 'queue' | null>(null);
+  const [isHoveringArt, setIsHoveringArt] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const touchStartY = useRef(0);
 
-  // 3D Sleeve Tilt + Directional Glow + Specular Sheen
+  // 3D Sleeve Tilt + Hover-Only Subtle Specular Reflection (clean cover by default)
   const cardX = useMotionValue(0);
   const cardY = useMotionValue(0);
   const rotateY = useSpring(useTransform(cardX, [-0.5, 0.5], [-10, 10]), {
@@ -102,14 +104,6 @@ export function NowPlayingStage({
     stiffness: 220,
     damping: 22,
   });
-  const glowOffsetX = useSpring(useTransform(cardX, [-0.5, 0.5], [-34, 34]), {
-    stiffness: 180,
-    damping: 22,
-  });
-  const glowOffsetY = useSpring(useTransform(cardY, [-0.5, 0.5], [-34, 34]), {
-    stiffness: 180,
-    damping: 22,
-  });
   const sheenX = useSpring(useTransform(cardX, [-0.5, 0.5], [15, 85]), {
     stiffness: 200,
     damping: 24,
@@ -118,7 +112,7 @@ export function NowPlayingStage({
     stiffness: 200,
     damping: 24,
   });
-  const sleeveSheen = useMotionTemplate`radial-gradient(240px circle at ${sheenX}% ${sheenY}%, var(--cover-glow, rgba(251, 113, 133, 0.28)), transparent 68%)`;
+  const sleeveSheen = useMotionTemplate`radial-gradient(240px circle at ${sheenX}% ${sheenY}%, rgba(255, 255, 255, 0.16), transparent 68%)`;
 
   useEffect(() => {
     if (open) {
@@ -134,6 +128,7 @@ export function NowPlayingStage({
   }
 
   function resetArtPointer() {
+    setIsHoveringArt(false);
     cardX.set(0);
     cardY.set(0);
   }
@@ -246,21 +241,11 @@ export function NowPlayingStage({
           <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-start gap-6 overflow-y-auto px-4 pt-4 pb-8 md:flex-row md:flex-wrap md:content-center md:items-center md:justify-center md:gap-10 md:px-8 xl:flex-nowrap xl:gap-12">
             {/* 3D Album Sleeve + Peeking Spinning Vinyl */}
             <div
+              onMouseEnter={() => setIsHoveringArt(true)}
               onMouseMove={handleArtPointer}
               onMouseLeave={resetArtPointer}
               className="relative flex shrink-0 items-center justify-center py-1 md:pr-10 lg:pr-12"
             >
-              <motion.div
-                aria-hidden="true"
-                style={{
-                  x: glowOffsetX,
-                  y: glowOffsetY,
-                  background:
-                    'linear-gradient(135deg, var(--cover-accent, var(--accent)), var(--cover-accent-2, var(--accent-bright)))',
-                }}
-                className="pointer-events-none absolute h-[76%] w-[76%] opacity-45 blur-3xl transition-[background] duration-700"
-              />
-
               <motion.div
                 aria-hidden="true"
                 initial={false}
@@ -316,6 +301,8 @@ export function NowPlayingStage({
 
                   <motion.div
                     aria-hidden="true"
+                    animate={{ opacity: isHoveringArt ? 1 : 0 }}
+                    transition={{ duration: 0.22, ease: 'easeOut' }}
                     className="pointer-events-none absolute inset-0"
                     style={{ background: sleeveSheen }}
                   />
@@ -567,17 +554,17 @@ export function NowPlayingStage({
                               key={`${id}-${qIndex}`}
                               type="button"
                               onClick={() => onJumpQueue(qIndex)}
-                              className="flex w-full items-center gap-2.5 p-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
+                              className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-[var(--surface-hover)]/70"
                             >
                               {s.cover ? (
                                 <img
                                   src={s.cover}
                                   alt=""
                                   loading="lazy"
-                                  className="h-9 w-9 shrink-0 object-cover"
+                                  className="h-9 w-9 shrink-0 rounded-lg object-cover"
                                 />
                               ) : (
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-[var(--surface-2)] text-[var(--text-subtle)]">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)] text-[var(--text-subtle)]">
                                   <Music2 className="h-4 w-4" aria-hidden="true" />
                                 </div>
                               )}
@@ -597,38 +584,18 @@ export function NowPlayingStage({
                   </div>
                 </motion.div>
               ) : (
-                upcomingIds.length > 0 && (
-                  <div
-                    key="arc-preview"
-                    aria-label="Up Next Arc"
-                    className="hidden flex-col items-end gap-3.5 xl:flex"
-                  >
-                    <span className="font-mono-code text-[10px] font-semibold tracking-[0.16em] text-[var(--text-subtle)] uppercase">
-                      Next Up
-                    </span>
-                    {upcomingIds.slice(0, 4).map((id, idx) => {
-                      const s = getSongById(id);
-                      if (!s) return null;
-                      const curveX = idx === 1 || idx === 2 ? -14 : 0;
-                      return (
-                        <motion.button
-                          key={`${id}-${idx}`}
-                          type="button"
-                          title={`${s.title} - ${s.artist || 'Unknown'}`}
-                          onClick={() => onJumpQueue(queuePos + 1 + idx)}
-                          style={{ x: curveX }}
-                          whileHover={{ scale: 1.08, x: curveX - 4 }}
-                          className="flex h-13 w-13 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface-2)] shadow-xl transition-colors hover:border-[var(--cover-accent,var(--accent))]"
-                        >
-                          {s.cover ? (
-                            <img src={s.cover} alt="" className="h-full w-full object-cover" />
-                          ) : (
-                            <Music2 className="h-4 w-4 text-[var(--text-subtle)]" />
-                          )}
-                        </motion.button>
-                      );
-                    })}
-                  </div>
+                queue.length > 0 && (
+                  <QueueWheel
+                    key="queue-wheel"
+                    queue={queue}
+                    queuePos={queuePos}
+                    playing={playing}
+                    getSongById={getSongById}
+                    onJumpQueue={onJumpQueue}
+                    onPrev={onPrev}
+                    onNext={onNext}
+                    className="hidden xl:flex"
+                  />
                 )
               )}
             </AnimatePresence>
