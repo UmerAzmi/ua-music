@@ -30,6 +30,7 @@ import { WaveformProgressBar } from '../ui/WaveformProgressBar';
 import { VolumeSlider } from '../ui/VolumeSlider';
 import { BracketWaveform } from '../ui/BracketWaveform';
 import { QueueStrip, QueueWheel } from './QueueWheel';
+import { LyricsView } from './LyricsView';
 
 interface NowPlayingStageProps {
   open: boolean;
@@ -90,9 +91,18 @@ export function NowPlayingStage({
 }: NowPlayingStageProps) {
   const [sideTab, setSideTab] = useState<'lyrics' | 'queue' | null>(null);
   const [isHoveringArt, setIsHoveringArt] = useState(false);
+  const [canHover3D, setCanHover3D] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const touchStartY = useRef(0);
   const coverTouchX = useRef(0);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const sync = () => setCanHover3D(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
 
   // 3D Sleeve Tilt + Hover-Only Subtle Specular Reflection (clean cover by default)
   const cardX = useMotionValue(0);
@@ -248,11 +258,20 @@ export function NowPlayingStage({
           </div>
 
           {/* Main Stage */}
-          <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-start gap-4 overflow-y-auto px-4 pt-2 pb-6 md:flex-row md:flex-wrap md:content-center md:items-center md:justify-center md:gap-10 md:px-8 md:pt-4 md:pb-8 xl:flex-nowrap xl:gap-12">
+          <div
+            className={cn(
+              'relative z-10 flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto px-4 pt-1 pb-4 min-[850px]:flex-row min-[850px]:flex-wrap min-[850px]:content-center min-[850px]:justify-center min-[850px]:gap-9 min-[850px]:px-8 min-[850px]:py-6 xl:flex-nowrap xl:gap-12',
+              sideTab ? 'justify-start' : 'justify-center max-[849px]:justify-evenly max-[849px]:py-2'
+            )}
+          >
             {/* 3D Album Sleeve + Peeking Spinning Vinyl (swipe left/right on touch to skip) */}
             <div
-              onMouseEnter={() => setIsHoveringArt(true)}
-              onMouseMove={handleArtPointer}
+              onMouseEnter={() => {
+                if (canHover3D) setIsHoveringArt(true);
+              }}
+              onMouseMove={(e) => {
+                if (canHover3D) handleArtPointer(e);
+              }}
               onMouseLeave={resetArtPointer}
               onTouchStart={(e) => {
                 coverTouchX.current = e.touches[0].clientX;
@@ -262,14 +281,14 @@ export function NowPlayingStage({
                 if (dx < -48) onNext();
                 else if (dx > 48) onPrev();
               }}
-              className="relative flex shrink-0 touch-pan-y items-center justify-center py-1 md:pr-10 lg:pr-12"
+              className="relative flex shrink-0 touch-pan-y items-center justify-center py-0.5 min-[850px]:pr-10 lg:pr-12"
             >
               <motion.div
                 aria-hidden="true"
                 initial={false}
                 animate={{ x: playing ? 44 : 16 }}
                 transition={{ type: 'spring', stiffness: 180, damping: 24 }}
-                className="absolute right-0 hidden h-[min(250px,28vw)] w-[min(250px,28vw)] items-center justify-center rounded-full border border-white/10 bg-[#0b0b0e] shadow-2xl md:flex lg:h-[min(300px,28vw)] lg:w-[min(300px,28vw)]"
+                className="absolute right-0 hidden h-[min(250px,28vw)] w-[min(250px,28vw)] items-center justify-center rounded-full border border-white/10 bg-[#0b0b0e] shadow-2xl min-[850px]:flex lg:h-[min(300px,28vw)] lg:w-[min(300px,28vw)]"
                 style={{
                   backgroundImage:
                     'repeating-radial-gradient(circle at center, #141418 0px, #141418 2px, #09090c 3px, #09090c 5px)',
@@ -302,13 +321,14 @@ export function NowPlayingStage({
                   animate={{ opacity: 1, x: 0, scale: 1 }}
                   exit={{ opacity: 0, x: -32, scale: 0.94 }}
                   transition={{ type: 'spring', stiffness: 280, damping: 28 }}
-                  style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-                  className="relative z-10 h-[min(184px,48vw)] w-[min(184px,48vw)] overflow-hidden rounded-2xl border border-white/15 bg-[var(--surface-2)] shadow-[0_28px_72px_rgba(0,0,0,0.72)] md:h-[min(280px,31vw)] md:w-[min(280px,31vw)] lg:h-[min(330px,31vw)] lg:w-[min(330px,31vw)]"
+                  style={canHover3D ? { rotateX, rotateY } : undefined}
+                  className="relative z-10 h-[clamp(186px,min(72vw,33dvh),320px)] w-[clamp(186px,min(72vw,33dvh),320px)] overflow-hidden rounded-2xl border border-white/15 bg-[var(--surface-2)] shadow-[0_28px_72px_rgba(0,0,0,0.68)] min-[850px]:h-[min(280px,31vw)] min-[850px]:w-[min(280px,31vw)] lg:h-[min(330px,31vw)] lg:w-[min(330px,31vw)]"
                 >
                   {song.cover ? (
                     <img
                       src={song.cover}
                       alt={`${song.title} cover`}
+                      style={{ transform: 'translateZ(0)', backfaceVisibility: 'hidden' }}
                       className="h-full w-full object-cover"
                     />
                   ) : (
@@ -329,9 +349,9 @@ export function NowPlayingStage({
             </div>
 
             {/* Track Info & Control Console */}
-            <div className="glass-chrome flex w-full max-w-[440px] flex-col gap-3 rounded-3xl p-4 sm:gap-4 sm:p-6">
-              <div className="text-center md:text-left">
-                <h2 className="font-display pb-0.5 text-2xl font-extrabold text-[var(--text)] sm:text-3xl">
+            <div className="glass-chrome flex w-full max-w-[440px] flex-col gap-3 rounded-3xl p-4 min-[850px]:gap-4 min-[850px]:p-6">
+              <div className="text-center min-[850px]:text-left">
+                <h2 className="font-display line-clamp-2 pb-0.5 text-[22px] font-extrabold text-[var(--text)] min-[850px]:text-3xl">
                   {song.title}
                 </h2>
                 <button
@@ -340,13 +360,13 @@ export function NowPlayingStage({
                     onClose();
                     onGoArtist(song.artist);
                   }}
-                  className="mt-0.5 text-base font-semibold hover:underline"
+                  className="mt-0.5 text-sm font-semibold hover:underline min-[850px]:text-base"
                   style={{ color: 'var(--cover-accent-2, var(--accent-bright))' }}
                 >
                   {song.artist || 'Unknown Artist'}
                 </button>
                 {song.album && (
-                  <div className="mt-1 flex items-center justify-center gap-1.5 text-xs text-[var(--text-muted)] md:justify-start">
+                  <div className="mt-0.5 flex items-center justify-center gap-1.5 text-xs text-[var(--text-muted)] min-[850px]:mt-1 min-[850px]:justify-start">
                     <Disc3 className="h-3.5 w-3.5 text-[var(--accent-bright)]" aria-hidden="true" />
                     <button
                       type="button"
@@ -461,14 +481,21 @@ export function NowPlayingStage({
                     whileTap={{ scale: 0.93 }}
                     onClick={onTogglePlay}
                     aria-label={playing ? 'Pause' : 'Play'}
-                    className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-[0_10px_28px_var(--accent-glow)]"
+                    className="relative flex h-13 w-13 items-center justify-center rounded-full transition-[background,color,box-shadow] duration-500 min-[850px]:h-14 min-[850px]:w-14"
+                    style={{
+                      background:
+                        'linear-gradient(135deg, var(--cover-accent, var(--accent)), var(--cover-accent-2, var(--accent-bright)))',
+                      color: 'var(--cover-fg, var(--accent-fg))',
+                      boxShadow: '0 10px 28px var(--cover-glow, var(--accent-glow))',
+                    }}
                   >
                     {playing && (
                       <motion.span
                         aria-hidden="true"
                         animate={{ scale: [1, 1.32], opacity: [0.45, 0] }}
                         transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut' }}
-                        className="pointer-events-none absolute inset-0 rounded-full border-2 border-[var(--accent-bright)]"
+                        className="pointer-events-none absolute inset-0 rounded-full border-2"
+                        style={{ borderColor: 'var(--cover-accent-2, var(--accent-bright))' }}
                       />
                     )}
                     {playing ? (
@@ -552,17 +579,20 @@ export function NowPlayingStage({
                     </span>
                   </div>
 
-                  <div className="flex-1 overflow-y-auto pr-1">
+                  <div
+                    className={
+                      sideTab === 'lyrics'
+                        ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
+                        : 'flex-1 overflow-y-auto pr-1'
+                    }
+                  >
                     {sideTab === 'lyrics' ? (
-                      song.lyrics ? (
-                        <p className="whitespace-pre-wrap text-sm leading-loose text-[var(--text)]">
-                          {song.lyrics}
-                        </p>
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-center text-sm text-[var(--text-subtle)]">
-                          No lyrics available for this track.
-                        </div>
-                      )
+                      <LyricsView
+                        song={song}
+                        currentTime={currentTime}
+                        duration={duration}
+                        onSeekPct={onSeekPct}
+                      />
                     ) : upcomingIds.length === 0 ? (
                       <div className="flex h-full items-center justify-center text-center text-sm text-[var(--text-subtle)]">
                         End of queue. Play an album or playlist to fill Up Next.
@@ -630,7 +660,7 @@ export function NowPlayingStage({
                       onJumpQueue={onJumpQueue}
                       onPrev={onPrev}
                       onNext={onNext}
-                      className="flex xl:hidden"
+                      className="hidden min-[850px]:flex xl:hidden"
                     />
                   </>
                 )

@@ -226,7 +226,13 @@ export function PlayerDock({
                 whileTap={{ scale: 0.94 }}
                 onClick={onTogglePlay}
                 aria-label={playing ? 'Pause' : 'Play'}
-                className="relative mx-1 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-[0_6px_22px_var(--accent-glow)] md:h-9.5 md:w-9.5"
+                className="relative mx-1 flex h-10 w-10 items-center justify-center rounded-full transition-[background,color,box-shadow] duration-500 md:h-9.5 md:w-9.5"
+                style={{
+                  background:
+                    'linear-gradient(135deg, var(--cover-accent, var(--accent)), var(--cover-accent-2, var(--accent-bright)))',
+                  color: 'var(--cover-fg, var(--accent-fg))',
+                  boxShadow: '0 6px 22px var(--cover-glow, var(--accent-glow))',
+                }}
               >
                 {playing ? (
                   <Pause className="h-[17px] w-[17px] fill-current" aria-hidden="true" />

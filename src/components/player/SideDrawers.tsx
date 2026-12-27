@@ -3,14 +3,18 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Music2, X } from 'lucide-react';
 import type { DrawerMode, Song } from '../../types/music';
 import { fmtTime } from '../../lib/utils';
+import { LyricsView } from './LyricsView';
 
 interface SideDrawersProps {
   drawer: DrawerMode;
   currentSong: Song | null;
+  currentTime: number;
+  duration: number;
   queue: string[];
   queuePos: number;
   getSongById: (id?: string | null) => Song | null;
   onClose: () => void;
+  onSeekPct: (pct: number) => void;
   onJumpQueue: (idx: number) => void;
   onRemoveQueue: (idx: number) => void;
   onGoArtist: (artist?: string) => void;
@@ -20,10 +24,13 @@ interface SideDrawersProps {
 export function SideDrawers({
   drawer,
   currentSong,
+  currentTime,
+  duration,
   queue,
   queuePos,
   getSongById,
   onClose,
+  onSeekPct,
   onJumpQueue,
   onRemoveQueue,
   onGoArtist,
@@ -75,7 +82,13 @@ export function SideDrawers({
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4">
+          <div
+            className={
+              drawer === 'lyrics'
+                ? 'flex min-h-0 flex-1 flex-col p-4'
+                : 'flex-1 overflow-y-auto p-4'
+            }
+          >
             {drawer === 'queue' && (
               <div>
                 {currentSong && (
@@ -170,19 +183,12 @@ export function SideDrawers({
             )}
 
             {drawer === 'lyrics' && (
-              <div>
-                {currentSong?.lyrics ? (
-                  <p className="whitespace-pre-wrap text-sm leading-loose text-[var(--text)]">
-                    {currentSong.lyrics}
-                  </p>
-                ) : (
-                  <p className="py-12 text-center text-sm text-[var(--text-subtle)]">
-                    {currentSong
-                      ? 'No lyrics found for this track.'
-                      : 'Play a song to view its lyrics.'}
-                  </p>
-                )}
-              </div>
+              <LyricsView
+                song={currentSong}
+                currentTime={currentTime}
+                duration={duration}
+                onSeekPct={onSeekPct}
+              />
             )}
 
             {drawer === 'details' && (

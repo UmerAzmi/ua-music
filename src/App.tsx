@@ -34,6 +34,8 @@ import { GridCatalogView } from './components/views/GridCatalogView';
 import { ContextMenu } from './components/ui/ContextMenu';
 import { Modal } from './components/ui/Modal';
 import { ToastRegion } from './components/ui/ToastRegion';
+import { AlphaFastScroller } from './components/ui/AlphaFastScroller';
+import { fmtTime } from './lib/utils';
 
 export function App() {
   const { theme, toggleTheme } = useTheme();
@@ -104,6 +106,7 @@ export function App() {
     const root = document.documentElement;
     root.style.setProperty('--cover-accent', palette.accent1);
     root.style.setProperty('--cover-accent-2', palette.accent2);
+    root.style.setProperty('--cover-fg', palette.fg);
     root.style.setProperty('--cover-glow', palette.glow);
     root.style.setProperty('--cover-tint-1', palette.tint1);
     root.style.setProperty('--cover-tint-2', palette.tint2);
@@ -303,6 +306,26 @@ export function App() {
     sortKey,
     player,
   ]);
+
+  const fastScrollLabels = useMemo<string[]>(() => {
+    const toLetter = (raw?: string) => {
+      const ch = (raw?.trim()[0] || '#').toUpperCase();
+      return /^[A-Z]$/.test(ch) ? ch : '#';
+    };
+    if (view === 'albums') {
+      return albums.map((a) => toLetter(a.name));
+    }
+    if (view === 'artists') {
+      return artists.map((a) => toLetter(a.name));
+    }
+    if (['library', 'liked', 'playlist', 'album-detail', 'artist-detail'].includes(view)) {
+      return displayedSongs.map((s) => {
+        if (sortKey === 'duration') return fmtTime(s.duration || 0);
+        return toLetter(s[sortKey] || s.title);
+      });
+    }
+    return [];
+  }, [view, albums, artists, displayedSongs, sortKey]);
 
   const handleSelectView = useCallback((nextView: ViewMode) => {
     setView(nextView);
@@ -662,6 +685,22 @@ export function App() {
               </div>
             </main>
 
+            {/* Mobile Drag-to-Scroll Fast Scrollbar with Floating Alphabet Bubble */}
+            <AlphaFastScroller
+              scrollRef={mainScrollRef}
+              labels={fastScrollLabels}
+              active={[
+                'library',
+                'liked',
+                'playlist',
+                'album-detail',
+                'artist-detail',
+                'albums',
+                'artists',
+              ].includes(view)}
+              resetKey={`${view}-${sortKey}-${displayedSongs.length}`}
+            />
+
             {/* Mobile / Tablet Slide-Over Drawer */}
             <MobileDrawer
               open={mobileMenuOpen}
@@ -747,10 +786,13 @@ export function App() {
             <SideDrawers
               drawer={activeDrawer}
               currentSong={player.current}
+              currentTime={player.currentTime}
+              duration={player.duration}
               queue={player.queue}
               queuePos={player.queuePos}
               getSongById={player.getSongById}
               onClose={() => setActiveDrawer(null)}
+              onSeekPct={player.seekToPct}
               onJumpQueue={player.jumpToQueueIndex}
               onRemoveQueue={player.removeFromQueue}
               onGoArtist={handleOpenArtist}

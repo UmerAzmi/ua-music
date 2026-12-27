@@ -3,6 +3,7 @@ import type { Song, ThemeMode } from '../types/music';
 export interface CoverGradientPalette {
   accent1: string;
   accent2: string;
+  fg: string;
   glow: string;
   tint1: string;
   tint2: string;
@@ -11,6 +12,7 @@ export interface CoverGradientPalette {
 const DEFAULT_DARK: CoverGradientPalette = {
   accent1: '#e11d48',
   accent2: '#fb7185',
+  fg: '#ffffff',
   glow: 'rgba(225, 29, 72, 0.36)',
   tint1: 'rgba(225, 29, 72, 0.22)',
   tint2: 'rgba(190, 18, 60, 0.16)',
@@ -19,6 +21,7 @@ const DEFAULT_DARK: CoverGradientPalette = {
 const DEFAULT_LIGHT: CoverGradientPalette = {
   accent1: '#be123c',
   accent2: '#e11d48',
+  fg: '#ffffff',
   glow: 'rgba(190, 18, 60, 0.26)',
   tint1: 'rgba(190, 18, 60, 0.13)',
   tint2: 'rgba(225, 29, 72, 0.10)',
@@ -91,6 +94,8 @@ export function resolveCoverPalette(
 
   const accent1 = rgbToHex(rgb1[0], rgb1[1], rgb1[2]);
   const accent2 = rgbToHex(rgb2[0], rgb2[1], rgb2[2]);
+  const avgLuma = (luma(rgb1) + luma(rgb2)) / 2;
+  const fg = avgLuma > 0.62 ? '#0b0b0f' : '#ffffff';
 
   const r1 = Math.round(rgb1[0]);
   const g1 = Math.round(rgb1[1]);
@@ -102,6 +107,7 @@ export function resolveCoverPalette(
   return {
     accent1,
     accent2,
+    fg,
     glow: `rgba(${r1}, ${g1}, ${b1}, ${theme === 'light' ? 0.28 : 0.40})`,
     tint1: `rgba(${r1}, ${g1}, ${b1}, ${theme === 'light' ? 0.14 : 0.24})`,
     tint2: `rgba(${r2}, ${g2}, ${b2}, ${theme === 'light' ? 0.10 : 0.18})`,
