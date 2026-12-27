@@ -1,0 +1,192 @@
+﻿Copyright 2017 The Syne Project Authors (http
+s://gitlab.com/bonjour-monde/fonderie/syne-ty
+peface)
+
+This Font Software is licensed under
+ the SIL Open Font License, Version 1.1.
+This
+ license is copied below, and is also availab
+le with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+
+------------------------------------------
+-----------------
+SIL OPEN FONT LICENSE Versi
+on 1.1 - 26 February 2007
+-------------------
+----------------------------------------
+
+PRE
+AMBLE
+The goals of the Open Font License (OFL
+) are to stimulate worldwide
+development of c
+ollaborative font projects, to support the fo
+nt creation
+efforts of academic and linguisti
+c communities, and to provide a free and
+open
+ framework in which fonts may be shared and i
+mproved in partnership
+with others.
+
+The OFL 
+allows the licensed fonts to be used, studied
+, modified and
+redistributed freely as long a
+s they are not sold by themselves. The
+fonts,
+ including any derivative works, can be bundl
+ed, embedded, 
+redistributed and/or sold with
+ any software provided that any reserved
+name
+s are not used by derivative works. The fonts
+ and derivatives,
+however, cannot be released
+ under any other type of license. The
+require
+ment for fonts to remain under this license d
+oes not apply
+to any document created using t
+he fonts or their derivatives.
+
+DEFINITIONS
+"
+Font Software" refers to the set of files rel
+eased by the Copyright
+Holder(s) under this l
+icense and clearly marked as such. This may
+i
+nclude source files, build scripts and docume
+ntation.
+
+"Reserved Font Name" refers to any 
+names specified as such after the
+copyright s
+tatement(s).
+
+"Original Version" refers to th
+e collection of Font Software components as
+d
+istributed by the Copyright Holder(s).
+
+"Modi
+fied Version" refers to any derivative made b
+y adding to, deleting,
+or substituting -- in 
+part or in whole -- any of the components of 
+the
+Original Version, by changing formats or 
+by porting the Font Software to a
+new environ
+ment.
+
+"Author" refers to any designer, engin
+eer, programmer, technical
+writer or other pe
+rson who contributed to the Font Software.
+
+P
+ERMISSION & CONDITIONS
+Permission is hereby g
+ranted, free of charge, to any person obtaini
+ng
+a copy of the Font Software, to use, study
+, copy, merge, embed, modify,
+redistribute, a
+nd sell modified and unmodified copies of the
+ Font
+Software, subject to the following cond
+itions:
+
+1) Neither the Font Software nor any
+ of its individual components,
+in Original or
+ Modified Versions, may be sold by itself.
+
+2
+) Original or Modified Versions of the Font S
+oftware may be bundled,
+redistributed and/or 
+sold with any software, provided that each co
+py
+contains the above copyright notice and th
+is license. These can be
+included either as s
+tand-alone text files, human-readable headers
+ or
+in the appropriate machine-readable metad
+ata fields within text or
+binary files as lon
+g as those fields can be easily viewed by the
+ user.
+
+3) No Modified Version of the Font So
+ftware may use the Reserved Font
+Name(s) unle
+ss explicit written permission is granted by 
+the corresponding
+Copyright Holder. This rest
+riction only applies to the primary font name
+ as
+presented to the users.
+
+4) The name(s) o
+f the Copyright Holder(s) or the Author(s) of
+ the Font
+Software shall not be used to promo
+te, endorse or advertise any
+Modified Version
+, except to acknowledge the contribution(s) o
+f the
+Copyright Holder(s) and the Author(s) o
+r with their explicit written
+permission.
+
+5)
+ The Font Software, modified or unmodified, i
+n part or in whole,
+must be distributed entir
+ely under this license, and must not be
+distr
+ibuted under any other license. The requireme
+nt for fonts to
+remain under this license doe
+s not apply to any document created
+using the
+ Font Software.
+
+TERMINATION
+This license bec
+omes null and void if any of the above condit
+ions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWA
+RE IS PROVIDED "AS IS", WITHOUT WARRANTY OF A
+NY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NO
+T LIMITED TO ANY WARRANTIES OF
+MERCHANTABILIT
+Y, FITNESS FOR A PARTICULAR PURPOSE AND NONIN
+FRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, O
+R OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGH
+T HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR 
+OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECI
+AL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DA
+MAGES, WHETHER IN AN ACTION OF CONTRACT, TORT
+ OR OTHERWISE, ARISING
+FROM, OUT OF THE USE O
+R INABILITY TO USE THE FONT SOFTWARE OR FROM
+
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+

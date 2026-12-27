@@ -1,0 +1,16 @@
+Music/
+output/
+covers/
+library.json
+.vault-pass
+.sync-config.json
+.sync-state.json
+.sync-covers/
+.adb-cache/
+organize-preview.txt
+__pycache__/
+*.pyc
+node_modules/
+dist/
+*.tsbuildinfo
+

@@ -1,0 +1,293 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Syne';
+  src: url('./assets/fonts/Syne-Variable.ttf') format('truetype');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  --bg:            #09090c;
+  --bg-deep:       #050507;
+  --bg-alt:        #0f0f14;
+  --bg-warm:       #120d10;
+  --surface:       #131319;
+  --surface-2:     #1a1a22;
+  --surface-hover: #242430;
+  --surface-glass: rgba(14, 14, 20, 0.70);
+  --glass-bg:      rgba(15, 15, 23, 0.70);
+  --glass-border:  rgba(255, 255, 255, 0.16);
+  --glass-shine:   rgba(255, 255, 255, 0.18);
+  --glass-shadow:  0 14px 40px rgba(0, 0, 0, 0.48), 0 2px 10px rgba(0, 0, 0, 0.28);
+  --rail-bg:       rgba(13, 13, 18, 0.80);
+
+  --text:          #f6f6f8;
+  --text-muted:    #abaab8;
+  --text-subtle:   #7c7b8c;
+
+  --border:        rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --watermark:     rgba(255, 255, 255, 0.036);
+
+  --accent:        #e11d48;
+  --accent-deep:   #be123c;
+  --accent-bright: #fb7185;
+  --accent-fg:     #ffffff;
+  --accent-soft:   rgba(225, 29, 72, 0.14);
+  --accent-border: rgba(225, 29, 72, 0.36);
+  --accent-glow:   rgba(225, 29, 72, 0.34);
+
+  --success:       #34d399;
+  --danger:        #fca5a5;
+  --spotlight:     rgba(225, 29, 72, 0.15);
+  --grid-line:     rgba(255, 255, 255, 0.024);
+  --scrim:         rgba(5, 5, 8, 0.78);
+
+  --shadow-sm:     0 2px 10px rgba(0, 0, 0, 0.30);
+  --shadow-md:     0 14px 36px rgba(0, 0, 0, 0.48);
+  --shadow-lg:     0 28px 68px rgba(0, 0, 0, 0.68);
+
+  --font-display:  'Syne', system-ui, sans-serif;
+  --font-sans:     'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono:     'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Warm Gallery Silver -> Cream Light Mode inspired by LOOP industrial aesthetic */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg:            #eae8e3;
+  --bg-deep:       #dfddd7;
+  --bg-alt:        #e4e1db;
+  --bg-warm:       #f7efe0;
+  --surface:       #f5f3ee;
+  --surface-2:     #eae7e0;
+  --surface-hover: #dfdcd3;
+  --surface-glass: rgba(248, 246, 241, 0.74);
+  --glass-bg:      rgba(250, 248, 244, 0.74);
+  --glass-border:  rgba(255, 255, 255, 0.78);
+  --glass-shine:   rgba(255, 255, 255, 0.94);
+  --glass-shadow:  0 14px 36px rgba(24, 18, 16, 0.12), 0 1px 4px rgba(24, 18, 16, 0.06);
+  --rail-bg:       rgba(244, 242, 236, 0.86);
+
+  --text:          #171514;
+  --text-muted:    #504b48;
+  --text-subtle:   #6d6662;
+
+  --border:        rgba(23, 21, 20, 0.11);
+  --border-strong: rgba(23, 21, 20, 0.22);
+  --watermark:     rgba(23, 21, 20, 0.045);
+
+  --accent:        #dc2645;
+  --accent-deep:   #b91c3c;
+  --accent-bright: #e11d48;
+  --accent-fg:     #ffffff;
+  --accent-soft:   rgba(220, 38, 69, 0.10);
+  --accent-border: rgba(220, 38, 69, 0.30);
+  --accent-glow:   rgba(220, 38, 69, 0.24);
+
+  --success:       #15803d;
+  --danger:        #b91c1c;
+  --spotlight:     rgba(220, 38, 69, 0.10);
+  --grid-line:     rgba(23, 21, 20, 0.036);
+  --scrim:         rgba(20, 18, 16, 0.44);
+
+  --shadow-sm:     0 2px 10px rgba(24, 18, 16, 0.05);
+  --shadow-md:     0 14px 32px rgba(24, 18, 16, 0.10);
+  --shadow-lg:     0 28px 60px rgba(24, 18, 16, 0.14);
+}
+
+/* Circular View Transitions Wipe */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: theme-reveal 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0px at var(--theme-x, 90%) var(--theme-y, 36px));
+  }
+  to {
+    clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 90%) var(--theme-y, 36px));
+  }
+}
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+    overflow: hidden;
+    max-width: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.35s ease, color 0.25s ease;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    font-feature-settings: "ss04" 1;
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+  }
+
+  .font-mono-code {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+  /* Prevent browsers from adding a duplicate native clear X on search inputs */
+  input[type="search"]::-webkit-search-decoration,
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
+  input[type="search"]::-ms-clear {
+    display: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Ultra-subtle drafting grid */
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Diagonal slash shimmer sweep used on hero/stage track switch */
+@keyframes slash-sweep {
+  0%   { transform: translateX(-120%) skewX(-28deg); opacity: 0; }
+  35%  { opacity: 0.92; }
+  100% { transform: translateX(135%) skewX(-28deg); opacity: 0; }
+}
+
+.animate-slash-sweep {
+  animation: slash-sweep 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Border Beam */
+@keyframes border-beam-run {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.border-beam-ring {
+  background: linear-gradient(120deg, transparent 16%, var(--cover-accent, var(--accent)) 45%, var(--cover-accent-2, var(--accent-bright)) 60%, transparent 84%);
+  background-size: 250% 250%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: border-beam-run 3.4s linear infinite;
+}
+
+/* Skeleton Shimmer */
+@keyframes shimmer-run {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-hover) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer-run 1.35s infinite linear;
+}
+
+/* Vinyl & Equalizer Animations */
+@keyframes vinyl-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.animate-vinyl {
+  animation: vinyl-spin 16s linear infinite;
+}
+
+.animate-vinyl-paused {
+  animation-play-state: paused;
+}
+
+@keyframes eq-bar {
+  0%, 100% { transform: scaleY(0.28); }
+  50%      { transform: scaleY(1); }
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq-bar 0.78s ease-in-out infinite;
+}
+
+.eq-bar-paused {
+  animation-play-state: paused;
+}
+
+/* Frosted glass chrome used for floating top bar, bottom dock, mobile nav, and overlays */
+.glass-chrome {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    var(--glass-shadow);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+}
+
+/* Native 60fps Track Row Virtualization */
+.song-row-perf {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 60px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-vinyl,
+  .eq-bar,
+  .border-beam-ring,
+  .skeleton-shimmer,
+  .animate-slash-sweep {
+    animation: none !important;
+  }
+}
