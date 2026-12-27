@@ -213,10 +213,12 @@ export function App() {
   const artists = useMemo<ArtistItem[]>(() => {
     const map = new Map<string, ArtistItem>();
     for (const s of allSongs) {
-      if (!s.artist) continue;
-      const existing = map.get(s.artist);
+      const raw = (s.artist || '').trim();
+      if (!raw) continue;
+      const key = raw.toLowerCase();
+      const existing = map.get(key);
       if (!existing) {
-        map.set(s.artist, { name: s.artist, cover: s.cover, count: 1 });
+        map.set(key, { name: raw, cover: s.cover, count: 1 });
       } else {
         if (!existing.cover && s.cover) existing.cover = s.cover;
         existing.count += 1;
@@ -271,7 +273,8 @@ export function App() {
         return (a[sortKey] || '').localeCompare(b[sortKey] || '');
       });
     } else if (view === 'artist-detail') {
-      base = allSongs.filter((s) => s.artist === currentArtist);
+      const target = (currentArtist || '').trim().toLowerCase();
+      base = allSongs.filter((s) => (s.artist || '').trim().toLowerCase() === target);
     } else {
       base = allSongs;
     }
@@ -347,7 +350,8 @@ export function App() {
 
   const handlePlayArtist = useCallback(
     (name: string) => {
-      const tracks = allSongs.filter((s) => s.artist === name);
+      const target = name.trim().toLowerCase();
+      const tracks = allSongs.filter((s) => (s.artist || '').trim().toLowerCase() === target);
       if (tracks.length > 0) {
         player.playSong(
           tracks[0],
@@ -576,8 +580,8 @@ export function App() {
                 className={
                   displayedSongs.length > 0 &&
                   ['library', 'liked', 'playlist', 'album-detail', 'artist-detail'].includes(view)
-                    ? 'h-full overflow-x-hidden overflow-y-auto px-3.5 pt-[124px] pb-[158px] md:px-7 md:pt-[126px] md:pb-[172px] lg:px-10 lg:pt-[128px] lg:pb-[112px]'
-                    : 'h-full overflow-x-hidden overflow-y-auto px-3.5 pt-[80px] pb-[158px] md:px-7 md:pt-[84px] md:pb-[172px] lg:px-10 lg:pt-[88px] lg:pb-[112px]'
+                    ? 'h-full overflow-x-hidden overflow-y-auto px-3.5 pt-[124px] pb-[158px] md:px-7 md:pt-[126px] md:pb-[184px] lg:px-10 lg:pt-[128px] lg:pb-[124px]'
+                    : 'h-full overflow-x-hidden overflow-y-auto px-3.5 pt-[80px] pb-[158px] md:px-7 md:pt-[84px] md:pb-[184px] lg:px-10 lg:pt-[88px] lg:pb-[124px]'
                 }
               >
                 <div className="mx-auto w-full max-w-[1440px]">
@@ -601,8 +605,6 @@ export function App() {
                           getSongById={player.getSongById}
                           onPlaySong={player.playSong}
                           onTogglePlay={player.togglePlay}
-                          onPrev={player.prevSong}
-                          onNext={player.nextSong}
                           onShuffleAll={() => handleShuffleAll()}
                           onPlayAlbum={handlePlayAlbum}
                           onGoAlbum={handleOpenAlbum}

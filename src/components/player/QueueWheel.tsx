@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type WheelEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronDown, ChevronUp, Music2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Music2 } from 'lucide-react';
 import type { Song } from '../../types/music';
 import { cn } from '../../lib/utils';
 
@@ -268,6 +268,145 @@ export function QueueWheel({
       >
         <ChevronDown className="h-4 w-4" aria-hidden="true" />
       </button>
+    </div>
+  );
+}
+
+const STRIP_SLOTS: Record<number, { size: number; opacity: number; y: number }> = {
+  [-2]: { size: 32, opacity: 0.40, y: 6 },
+  [-1]: { size: 42, opacity: 0.78, y: 2 },
+  [0]: { size: 54, opacity: 1.0, y: -2 },
+  [1]: { size: 42, opacity: 0.78, y: 2 },
+  [2]: { size: 32, opacity: 0.40, y: 6 },
+};
+
+/**
+ * Compact horizontal mini queue wheel for mobile and tablet (<1280px).
+ */
+export function QueueStrip({
+  queue,
+  queuePos,
+  playing,
+  getSongById,
+  onJumpQueue,
+  onPrev,
+  onNext,
+  className,
+}: QueueWheelProps) {
+  const items = useMemo(() => {
+    const out: { song: Song; queueIdx: number; offset: number }[] = [];
+    if (!queue.length) return out;
+    const safePos = Math.max(0, Math.min(queue.length - 1, queuePos));
+    for (let offset = -2; offset <= 2; offset++) {
+      const idx = safePos + offset;
+      if (idx < 0 || idx >= queue.length) continue;
+      const s = getSongById(queue[idx]);
+      if (s) out.push({ song: s, queueIdx: idx, offset });
+    }
+    return out;
+  }, [queue, queuePos, getSongById]);
+
+  const canPrev = queuePos > 0;
+  const canNext = queuePos >= 0 && queuePos < queue.length - 1;
+
+  if (items.length === 0) return null;
+
+  return (
+    <div
+      aria-label="Queue wheel"
+      className={cn(
+        'flex w-full max-w-[440px] flex-col items-center gap-2 pt-1',
+        className
+      )}
+    >
+      <div className="flex w-full items-center justify-between px-1">
+        <span className="font-mono-code text-[10px] font-bold tracking-[0.16em] text-[var(--text-subtle)] uppercase">
+          Queue
+        </span>
+        <span className="font-mono-code text-[10px] font-semibold text-[var(--cover-accent-2,var(--accent-bright))]">
+          {Math.min(queuePos + 1, queue.length)} / {queue.length}
+        </span>
+      </div>
+
+      <div className="glass-chrome flex w-full items-center justify-between gap-2 rounded-full px-2 py-2">
+        <button
+          type="button"
+          onClick={onPrev}
+          disabled={!canPrev}
+          aria-label="Previous song in queue"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)]/70 hover:text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-25"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <div className="flex flex-1 items-center justify-center gap-2.5 overflow-hidden py-0.5">
+          {items.map(({ song, queueIdx, offset }) => {
+            const slot = STRIP_SLOTS[offset];
+            if (!slot) return null;
+            const isCurrent = offset === 0;
+            return (
+              <motion.button
+                key={`${queueIdx}-${song.id}`}
+                type="button"
+                aria-label={`${isCurrent ? 'Now playing' : offset < 0 ? 'Previous' : 'Up next'}: ${song.title}`}
+                aria-current={isCurrent ? 'true' : undefined}
+                title={`${song.title} - ${song.artist || 'Unknown'}`}
+                onClick={() => {
+                  if (!isCurrent) onJumpQueue(queueIdx);
+                }}
+                initial={false}
+                animate={{
+                  width: slot.size,
+                  height: slot.size,
+                  opacity: slot.opacity,
+                  y: slot.y,
+                }}
+                whileTap={{ scale: 0.9 }}
+                transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                className={cn(
+                  'relative flex shrink-0 items-center justify-center overflow-hidden bg-[var(--surface-2)]',
+                  isCurrent
+                    ? 'cursor-default rounded-xl border-2 border-[var(--cover-accent,var(--accent))] shadow-[0_8px_20px_rgba(0,0,0,0.4)]'
+                    : 'cursor-pointer rounded-lg border border-[var(--border-strong)]'
+                )}
+              >
+                {song.cover ? (
+                  <img src={song.cover} alt="" loading="lazy" className="h-full w-full object-cover" />
+                ) : (
+                  <Music2 className="h-4 w-4 text-[var(--text-subtle)]" aria-hidden="true" />
+                )}
+                {isCurrent && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-1 bottom-1 flex items-center gap-[1.5px] rounded-full bg-black/65 px-1 py-0.5"
+                  >
+                    {[0, 0.16, 0.32].map((d, b) => (
+                      <span
+                        key={b}
+                        className={cn(
+                          'eq-bar w-[1.5px] rounded-full bg-white',
+                          !playing && 'eq-bar-paused'
+                        )}
+                        style={{ height: `${[4, 7, 5][b]}px`, animationDelay: `${d}s` }}
+                      />
+                    ))}
+                  </span>
+                )}
+              </motion.button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={onNext}
+          disabled={!canNext}
+          aria-label="Next song in queue"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)]/70 hover:text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-25"
+        >
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }

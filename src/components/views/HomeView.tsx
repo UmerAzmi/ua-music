@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  ChevronLeft,
-  ChevronRight,
   Disc3,
   Maximize2,
   Music2,
@@ -26,8 +24,6 @@ interface HomeViewProps {
   getSongById: (id?: string | null) => Song | null;
   onPlaySong: (song: Song, queueList?: string[]) => void;
   onTogglePlay: () => void;
-  onPrev: () => void;
-  onNext: () => void;
   onShuffleAll: () => void;
   onPlayAlbum: (name: string) => void;
   onGoAlbum: (name: string) => void;
@@ -47,8 +43,6 @@ export function HomeView({
   getSongById,
   onPlaySong,
   onTogglePlay,
-  onPrev,
-  onNext,
   onShuffleAll,
   onPlayAlbum,
   onGoAlbum,
@@ -69,18 +63,6 @@ export function HomeView({
   // Featured hero track defaults to currently playing, else first recent, else first song
   const heroSong = currentSong ?? recentSongs[0] ?? allSongs[0] ?? null;
   const heroIsActive = Boolean(currentSong && heroSong && currentSong.id === heroSong.id);
-
-  function stepHero(delta: number) {
-    if (heroIsActive) {
-      if (delta > 0) onNext();
-      else onPrev();
-      return;
-    }
-    if (!heroSong || allSongs.length === 0) return;
-    const idx = Math.max(0, allSongs.findIndex((s) => s.id === heroSong.id));
-    const target = allSongs[(idx + delta + allSongs.length) % allSongs.length];
-    if (target) onPlaySong(target, allQueue);
-  }
 
   // 5-track orbital selector centered around heroSong
   const arcSongs = useMemo(() => {
@@ -103,17 +85,6 @@ export function HomeView({
   const watermarkWord = useMemo(() => {
     const raw = (heroSong?.artist || 'SOUND').split(/[\s,&]+/)[0] || 'SOUND';
     return raw.slice(0, 9).toUpperCase();
-  }, [heroSong]);
-
-  const swatches = useMemo(() => {
-    const list: string[] = [];
-    if (heroSong?.palette?.length) {
-      list.push(heroSong.palette[0], heroSong.palette[1]);
-    } else {
-      list.push('#e11d48', '#fb7185');
-    }
-    list.push('#f5f3ee');
-    return list;
   }, [heroSong]);
 
   return (
@@ -213,28 +184,8 @@ export function HomeView({
                 </motion.div>
               </AnimatePresence>
 
-              {/* Extracted Cover Color Swatch Dots (Nike configurator detail) */}
-              <div className="mt-5 flex items-center gap-2.5" aria-label="Track cover palette">
-                <span className="font-mono-code text-[10px] font-semibold tracking-[0.14em] text-[var(--text-subtle)] uppercase">
-                  Tone
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {swatches.map((hex, i) => (
-                    <span
-                      key={`${hex}-${i}`}
-                      title={hex}
-                      className={cn(
-                        'h-3.5 w-3.5 rounded-full border border-white/25 transition-transform duration-200 hover:scale-125',
-                        i === 0 && 'ring-1 ring-[var(--border-strong)] ring-offset-2 ring-offset-[var(--surface)]'
-                      )}
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
-                </div>
-              </div>
-
               {/* Uppercase Industrial Micro Spec Strip (LOOP-inspired tabular-nums) */}
-              <dl className="font-mono-code mt-5 grid w-full max-w-[420px] grid-cols-3 gap-3 border-y border-[var(--border)] py-3">
+              <dl className="font-mono-code mt-6 grid w-full max-w-[420px] grid-cols-3 gap-3 border-y border-[var(--border)] py-3">
                 <div>
                   <dt className="text-[9.5px] font-semibold tracking-[0.14em] text-[var(--text-subtle)] uppercase">
                     Length
@@ -383,27 +334,6 @@ export function HomeView({
                     )}
                   </motion.button>
                 </AnimatePresence>
-
-                {/* Inline Prev / Next pill anchored to the sleeve container */}
-                <div className="glass-chrome absolute -bottom-3.5 left-1/2 z-20 flex -translate-x-1/2 items-center overflow-hidden rounded-full sm:-translate-x-[62%]">
-                  <button
-                    type="button"
-                    onClick={() => stepHero(-1)}
-                    aria-label="Previous track"
-                    className="flex h-8.5 w-10 items-center justify-center text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)]/65"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <span className="h-4 w-px bg-[var(--border)]" aria-hidden="true" />
-                  <button
-                    type="button"
-                    onClick={() => stepHero(1)}
-                    aria-label="Next track"
-                    className="flex h-8.5 w-10 items-center justify-center text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)]/65"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
               </div>
             </div>
 

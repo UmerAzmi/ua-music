@@ -55,7 +55,7 @@ export function SideDrawers({
           animate={{ x: 0 }}
           exit={{ x: '100%' }}
           transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-          className="glass-chrome fixed top-[82px] right-3 bottom-[152px] z-[260] flex w-[calc(100vw-24px)] flex-col overflow-hidden rounded-3xl sm:w-[348px] lg:top-[84px] lg:right-6 lg:bottom-[104px]"
+          className="glass-chrome fixed top-[82px] right-3 bottom-[152px] z-[260] flex w-[calc(100vw-24px)] flex-col overflow-hidden rounded-3xl sm:w-[348px] lg:top-[84px] lg:right-6 lg:bottom-[116px]"
         >
           <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
             <h2 className="font-mono-code text-xs font-bold tracking-[0.14em] text-[var(--text)] uppercase">

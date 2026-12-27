@@ -29,7 +29,7 @@ import { cn, fmtTime } from '../../lib/utils';
 import { WaveformProgressBar } from '../ui/WaveformProgressBar';
 import { VolumeSlider } from '../ui/VolumeSlider';
 import { BracketWaveform } from '../ui/BracketWaveform';
-import { QueueWheel } from './QueueWheel';
+import { QueueStrip, QueueWheel } from './QueueWheel';
 
 interface NowPlayingStageProps {
   open: boolean;
@@ -92,6 +92,7 @@ export function NowPlayingStage({
   const [isHoveringArt, setIsHoveringArt] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const touchStartY = useRef(0);
+  const coverTouchX = useRef(0);
 
   // 3D Sleeve Tilt + Hover-Only Subtle Specular Reflection (clean cover by default)
   const cardX = useMotionValue(0);
@@ -209,7 +210,7 @@ export function NowPlayingStage({
             />
           </div>
 
-          {/* Segmented Top Bar */}
+          {/* Minimal Top Bar: mobile grab handle + sleek borderless close pill */}
           <div
             onTouchStart={(e) => {
               touchStartY.current = e.touches[0].clientY;
@@ -217,7 +218,7 @@ export function NowPlayingStage({
             onTouchEnd={(e) => {
               if (e.changedTouches[0].clientY - touchStartY.current > 55) onClose();
             }}
-            className="relative z-10 flex shrink-0 items-center justify-between border-b border-[var(--border)] px-5 py-3.5 md:px-10"
+            className="relative z-10 flex shrink-0 items-center justify-between px-5 py-3.5 md:px-10"
           >
             <div className="flex items-center gap-3">
               <span className="font-mono-code text-[11px] font-semibold tracking-[0.16em] text-[var(--text-muted)] uppercase">
@@ -226,25 +227,42 @@ export function NowPlayingStage({
               <BracketWaveform playing={playing} className="h-7 w-10" />
             </div>
 
+            {/* Subtle centered swipe-down grab handle on touch/mobile */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-2.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-[var(--border-strong)] md:hidden"
+            />
+
             <button
               ref={closeBtnRef}
               type="button"
               onClick={onClose}
               aria-label="Minimize Now Playing"
-              className="glass-chrome flex h-10 w-10 items-center justify-center rounded-full text-[var(--text)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--surface-hover)]"
+              className="group inline-flex h-9 items-center gap-2 rounded-full px-3 text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)]/65 hover:text-[var(--text)]"
             >
-              <ChevronDown className="h-5 w-5" aria-hidden="true" />
+              <span className="font-mono-code hidden text-[10px] font-semibold tracking-[0.14em] uppercase opacity-75 transition-opacity group-hover:opacity-100 md:inline">
+                Close
+              </span>
+              <ChevronDown className="h-4 w-4 transition-transform duration-200 group-hover:translate-y-0.5" aria-hidden="true" />
             </button>
           </div>
 
           {/* Main Stage */}
-          <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-start gap-6 overflow-y-auto px-4 pt-4 pb-8 md:flex-row md:flex-wrap md:content-center md:items-center md:justify-center md:gap-10 md:px-8 xl:flex-nowrap xl:gap-12">
-            {/* 3D Album Sleeve + Peeking Spinning Vinyl */}
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-start gap-4 overflow-y-auto px-4 pt-2 pb-6 md:flex-row md:flex-wrap md:content-center md:items-center md:justify-center md:gap-10 md:px-8 md:pt-4 md:pb-8 xl:flex-nowrap xl:gap-12">
+            {/* 3D Album Sleeve + Peeking Spinning Vinyl (swipe left/right on touch to skip) */}
             <div
               onMouseEnter={() => setIsHoveringArt(true)}
               onMouseMove={handleArtPointer}
               onMouseLeave={resetArtPointer}
-              className="relative flex shrink-0 items-center justify-center py-1 md:pr-10 lg:pr-12"
+              onTouchStart={(e) => {
+                coverTouchX.current = e.touches[0].clientX;
+              }}
+              onTouchEnd={(e) => {
+                const dx = e.changedTouches[0].clientX - coverTouchX.current;
+                if (dx < -48) onNext();
+                else if (dx > 48) onPrev();
+              }}
+              className="relative flex shrink-0 touch-pan-y items-center justify-center py-1 md:pr-10 lg:pr-12"
             >
               <motion.div
                 aria-hidden="true"
@@ -285,7 +303,7 @@ export function NowPlayingStage({
                   exit={{ opacity: 0, x: -32, scale: 0.94 }}
                   transition={{ type: 'spring', stiffness: 280, damping: 28 }}
                   style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-                  className="relative z-10 h-[min(220px,56vw)] w-[min(220px,56vw)] overflow-hidden rounded-2xl border border-white/15 bg-[var(--surface-2)] shadow-[0_28px_72px_rgba(0,0,0,0.72)] md:h-[min(280px,31vw)] md:w-[min(280px,31vw)] lg:h-[min(330px,31vw)] lg:w-[min(330px,31vw)]"
+                  className="relative z-10 h-[min(184px,48vw)] w-[min(184px,48vw)] overflow-hidden rounded-2xl border border-white/15 bg-[var(--surface-2)] shadow-[0_28px_72px_rgba(0,0,0,0.72)] md:h-[min(280px,31vw)] md:w-[min(280px,31vw)] lg:h-[min(330px,31vw)] lg:w-[min(330px,31vw)]"
                 >
                   {song.cover ? (
                     <img
@@ -311,7 +329,7 @@ export function NowPlayingStage({
             </div>
 
             {/* Track Info & Control Console */}
-            <div className="glass-chrome flex w-full max-w-[440px] flex-col gap-4 rounded-3xl p-5 sm:p-6">
+            <div className="glass-chrome flex w-full max-w-[440px] flex-col gap-3 rounded-3xl p-4 sm:gap-4 sm:p-6">
               <div className="text-center md:text-left">
                 <h2 className="font-display pb-0.5 text-2xl font-extrabold text-[var(--text)] sm:text-3xl">
                   {song.title}
@@ -408,79 +426,85 @@ export function NowPlayingStage({
                 </div>
               </div>
 
-              {/* Transport Controls */}
-              <div className="flex items-center justify-center gap-3">
+              {/* Transport Controls: sculpted Prev | Play | Next focal trio */}
+              <div className="flex items-center justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={onToggleShuffle}
                   aria-label="Shuffle"
                   aria-pressed={shuffle}
                   className={cn(
-                    'flex h-11 w-11 items-center justify-center rounded-full transition-colors',
+                    'flex h-9.5 w-9.5 items-center justify-center rounded-full transition-colors',
                     shuffle
                       ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-                      : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)]/60 hover:text-[var(--text)]'
+                      : 'text-[var(--text-subtle)] hover:bg-[var(--surface-hover)]/60 hover:text-[var(--text)]'
                   )}
                 >
-                  <Shuffle className="h-5 w-5" aria-hidden="true" />
+                  <Shuffle className="h-[18px] w-[18px]" aria-hidden="true" />
                 </button>
 
-                <button
-                  type="button"
-                  onClick={onPrev}
-                  aria-label="Previous track"
-                  className="flex h-12 w-12 items-center justify-center rounded-full text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)]/60"
-                >
-                  <SkipBack className="h-5 w-5 fill-current" aria-hidden="true" />
-                </button>
+                <div className="flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/55 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.07 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={onPrev}
+                    aria-label="Previous track"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)]/80 text-[var(--text)] shadow-[var(--shadow-sm)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]"
+                  >
+                    <SkipBack className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
+                  </motion.button>
 
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.07 }}
-                  whileTap={{ scale: 0.94 }}
-                  onClick={onTogglePlay}
-                  aria-label={playing ? 'Pause' : 'Play'}
-                  className="relative mx-2 flex h-15 w-15 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-[0_10px_32px_var(--accent-glow)]"
-                >
-                  {playing && (
-                    <motion.span
-                      aria-hidden="true"
-                      animate={{ scale: [1, 1.32], opacity: [0.45, 0] }}
-                      transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut' }}
-                      className="pointer-events-none absolute inset-0 rounded-full border-2 border-[var(--accent-bright)]"
-                    />
-                  )}
-                  {playing ? (
-                    <Pause className="h-6 w-6 fill-current" aria-hidden="true" />
-                  ) : (
-                    <Play className="h-6 w-6 fill-current pl-0.5" aria-hidden="true" />
-                  )}
-                </motion.button>
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.06 }}
+                    whileTap={{ scale: 0.93 }}
+                    onClick={onTogglePlay}
+                    aria-label={playing ? 'Pause' : 'Play'}
+                    className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-[0_10px_28px_var(--accent-glow)]"
+                  >
+                    {playing && (
+                      <motion.span
+                        aria-hidden="true"
+                        animate={{ scale: [1, 1.32], opacity: [0.45, 0] }}
+                        transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut' }}
+                        className="pointer-events-none absolute inset-0 rounded-full border-2 border-[var(--accent-bright)]"
+                      />
+                    )}
+                    {playing ? (
+                      <Pause className="h-6 w-6 fill-current" aria-hidden="true" />
+                    ) : (
+                      <Play className="h-6 w-6 fill-current pl-0.5" aria-hidden="true" />
+                    )}
+                  </motion.button>
 
-                <button
-                  type="button"
-                  onClick={onNext}
-                  aria-label="Next track"
-                  className="flex h-12 w-12 items-center justify-center rounded-full text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)]/60"
-                >
-                  <SkipForward className="h-5 w-5 fill-current" aria-hidden="true" />
-                </button>
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.07 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={onNext}
+                    aria-label="Next track"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)]/80 text-[var(--text)] shadow-[var(--shadow-sm)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]"
+                  >
+                    <SkipForward className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
+                  </motion.button>
+                </div>
 
                 <button
                   type="button"
                   onClick={onCycleRepeat}
                   aria-label="Cycle repeat mode"
                   className={cn(
-                    'flex h-11 w-11 items-center justify-center rounded-full transition-colors',
+                    'flex h-9.5 w-9.5 items-center justify-center rounded-full transition-colors',
                     repeat !== 'off'
                       ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-                      : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)]/60 hover:text-[var(--text)]'
+                      : 'text-[var(--text-subtle)] hover:bg-[var(--surface-hover)]/60 hover:text-[var(--text)]'
                   )}
                 >
                   {repeat === 'one' ? (
-                    <Repeat1 className="h-5 w-5" aria-hidden="true" />
+                    <Repeat1 className="h-[18px] w-[18px]" aria-hidden="true" />
                   ) : (
-                    <Repeat className="h-5 w-5" aria-hidden="true" />
+                    <Repeat className="h-[18px] w-[18px]" aria-hidden="true" />
                   )}
                 </button>
               </div>
@@ -585,17 +609,30 @@ export function NowPlayingStage({
                 </motion.div>
               ) : (
                 queue.length > 0 && (
-                  <QueueWheel
-                    key="queue-wheel"
-                    queue={queue}
-                    queuePos={queuePos}
-                    playing={playing}
-                    getSongById={getSongById}
-                    onJumpQueue={onJumpQueue}
-                    onPrev={onPrev}
-                    onNext={onNext}
-                    className="hidden xl:flex"
-                  />
+                  <>
+                    <QueueWheel
+                      key="queue-wheel"
+                      queue={queue}
+                      queuePos={queuePos}
+                      playing={playing}
+                      getSongById={getSongById}
+                      onJumpQueue={onJumpQueue}
+                      onPrev={onPrev}
+                      onNext={onNext}
+                      className="hidden xl:flex"
+                    />
+                    <QueueStrip
+                      key="queue-strip"
+                      queue={queue}
+                      queuePos={queuePos}
+                      playing={playing}
+                      getSongById={getSongById}
+                      onJumpQueue={onJumpQueue}
+                      onPrev={onPrev}
+                      onNext={onNext}
+                      className="flex xl:hidden"
+                    />
+                  </>
                 )
               )}
             </AnimatePresence>

@@ -97,7 +97,7 @@ export function PlayerDock({
           />
         </div>
 
-        <div className="grid h-[64px] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 md:h-[76px] md:grid-cols-[minmax(220px,1.05fr)_minmax(300px,1.8fr)_minmax(200px,1.05fr)] md:gap-4 md:px-5">
+        <div className="grid h-[64px] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 md:h-[88px] md:grid-cols-[minmax(220px,1.05fr)_minmax(300px,1.8fr)_minmax(200px,1.05fr)] md:gap-4 md:px-5 md:py-2">
           {/* Left: Current Track Card */}
           <div className="flex min-w-0 items-center gap-2">
             <button
@@ -173,7 +173,7 @@ export function PlayerDock({
           </div>
 
           {/* Center: Controls + Samsung-style Line + Wave Scrubber */}
-          <div className="flex flex-col items-center justify-center gap-1">
+          <div className="flex flex-col items-center justify-center gap-1.5">
             <div className="flex items-center gap-1 md:gap-1.5">
               <div className="hidden md:inline-flex">
                 <Tooltip content="Shuffle (S)" position="top">
@@ -226,12 +226,12 @@ export function PlayerDock({
                 whileTap={{ scale: 0.94 }}
                 onClick={onTogglePlay}
                 aria-label={playing ? 'Pause' : 'Play'}
-                className="relative mx-1 flex h-10.5 w-10.5 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-[0_6px_22px_var(--accent-glow)]"
+                className="relative mx-1 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-[0_6px_22px_var(--accent-glow)] md:h-9.5 md:w-9.5"
               >
                 {playing ? (
-                  <Pause className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
+                  <Pause className="h-[17px] w-[17px] fill-current" aria-hidden="true" />
                 ) : (
-                  <Play className="h-[18px] w-[18px] fill-current pl-0.5" aria-hidden="true" />
+                  <Play className="h-[17px] w-[17px] fill-current pl-0.5" aria-hidden="true" />
                 )}
               </motion.button>
 
