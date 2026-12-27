@@ -8,11 +8,14 @@ Personal music streaming web app built with React, TypeScript, Tailwind CSS v4, 
 
 ## 🖥 Preview
 
-### Desktop
-<img src="docs/desktop-preview.png" alt="Desktop Preview - Home and Now Playing" width="100%">
+### Desktop - Home
+<img src="docs/desktop-home.png" alt="UA Music Desktop Home" width="760">
+
+### Desktop - Now Playing
+<img src="docs/desktop-stage.png" alt="UA Music Desktop Now Playing" width="760">
 
 ### Mobile
-<img src="docs/mobile-preview.png" alt="Mobile Preview - Home and Now Playing" width="460">
+<img src="docs/mobile-home.png" alt="UA Music Mobile Home" width="260">&nbsp;&nbsp;&nbsp;&nbsp;<img src="docs/mobile-stage.png" alt="UA Music Mobile Now Playing" width="260">
 
 ---
 
