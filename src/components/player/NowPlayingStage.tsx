@@ -258,7 +258,7 @@ export function NowPlayingStage({
           </div>
 
           {/* Main Stage (Option A: Lyrics & Up Next smoothly swap into the Cover slot) */}
-          <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-4 pt-1 pb-4 max-[849px]:justify-evenly max-[849px]:py-2 min-[850px]:flex-row min-[850px]:flex-wrap min-[850px]:content-center min-[850px]:gap-10 min-[850px]:px-8 min-[850px]:py-6 xl:flex-nowrap xl:gap-12">
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-4 pt-1 pb-4 max-[849px]:justify-evenly max-[849px]:py-2 min-[850px]:flex-row min-[850px]:flex-wrap min-[850px]:content-center min-[850px]:gap-x-10 min-[850px]:gap-y-5 min-[850px]:px-8 min-[850px]:py-4 xl:flex-nowrap xl:gap-12 xl:py-6">
             {/* Primary Visual Slot: Album Cover <-> Borderless Lyrics <-> Borderless Up Next */}
             <div
               className={cn(
@@ -454,7 +454,7 @@ export function NowPlayingStage({
 
             {/* Track Info & Control Console */}
             <div className="glass-chrome flex w-full max-w-[440px] flex-col gap-3 rounded-3xl p-4 min-[850px]:gap-4 min-[850px]:p-6">
-              <div className="text-center min-[850px]:text-left">
+              <div className="text-center">
                 <h2 className="font-display line-clamp-2 pb-0.5 text-[22px] font-extrabold text-[var(--text)] min-[850px]:text-3xl">
                   {song.title}
                 </h2>
@@ -470,7 +470,7 @@ export function NowPlayingStage({
                   {song.artist || 'Unknown Artist'}
                 </button>
                 {song.album && (
-                  <div className="mt-0.5 flex items-center justify-center gap-1.5 text-xs text-[var(--text-muted)] min-[850px]:mt-1 min-[850px]:justify-start">
+                  <div className="mt-0.5 flex items-center justify-center gap-1.5 text-xs text-[var(--text-muted)] min-[850px]:mt-1">
                     <Disc3 className="h-3.5 w-3.5 text-[var(--accent-bright)]" aria-hidden="true" />
                     <button
                       type="button"
@@ -487,7 +487,7 @@ export function NowPlayingStage({
               </div>
 
               {/* Segmented Action Tabs */}
-              <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.92 }}
@@ -676,16 +676,17 @@ export function NowPlayingStage({
                   onNext={onNext}
                   className="hidden xl:flex"
                 />
-                <QueueStrip
-                  queue={queue}
-                  queuePos={queuePos}
-                  playing={playing}
-                  getSongById={getSongById}
-                  onJumpQueue={onJumpQueue}
-                  onPrev={onPrev}
-                  onNext={onNext}
-                  className="hidden min-[850px]:flex xl:hidden"
-                />
+                <div className="hidden basis-full justify-center min-[850px]:flex xl:hidden">
+                  <QueueStrip
+                    queue={queue}
+                    queuePos={queuePos}
+                    playing={playing}
+                    getSongById={getSongById}
+                    onJumpQueue={onJumpQueue}
+                    onPrev={onPrev}
+                    onNext={onNext}
+                  />
+                </div>
               </>
             )}
           </div>
