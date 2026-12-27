@@ -257,94 +257,198 @@ export function NowPlayingStage({
             </button>
           </div>
 
-          {/* Main Stage */}
-          <div
-            className={cn(
-              'relative z-10 flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto px-4 pt-1 pb-4 min-[850px]:flex-row min-[850px]:flex-wrap min-[850px]:content-center min-[850px]:justify-center min-[850px]:gap-9 min-[850px]:px-8 min-[850px]:py-6 xl:flex-nowrap xl:gap-12',
-              sideTab ? 'justify-start' : 'justify-center max-[849px]:justify-evenly max-[849px]:py-2'
-            )}
-          >
-            {/* 3D Album Sleeve + Peeking Spinning Vinyl (swipe left/right on touch to skip) */}
+          {/* Main Stage (Option A: Lyrics & Up Next smoothly swap into the Cover slot) */}
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-4 pt-1 pb-4 max-[849px]:justify-evenly max-[849px]:py-2 min-[850px]:flex-row min-[850px]:flex-wrap min-[850px]:content-center min-[850px]:gap-10 min-[850px]:px-8 min-[850px]:py-6 xl:flex-nowrap xl:gap-12">
+            {/* Primary Visual Slot: Album Cover <-> Borderless Lyrics <-> Borderless Up Next */}
             <div
-              onMouseEnter={() => {
-                if (canHover3D) setIsHoveringArt(true);
-              }}
-              onMouseMove={(e) => {
-                if (canHover3D) handleArtPointer(e);
-              }}
-              onMouseLeave={resetArtPointer}
-              onTouchStart={(e) => {
-                coverTouchX.current = e.touches[0].clientX;
-              }}
-              onTouchEnd={(e) => {
-                const dx = e.changedTouches[0].clientX - coverTouchX.current;
-                if (dx < -48) onNext();
-                else if (dx > 48) onPrev();
-              }}
-              className="relative flex shrink-0 touch-pan-y items-center justify-center py-0.5 min-[850px]:pr-10 lg:pr-12"
+              className={cn(
+                'relative flex shrink-0 items-center justify-center transition-all duration-300',
+                sideTab
+                  ? 'h-[clamp(210px,36dvh,320px)] w-full max-w-[440px] min-[850px]:h-[min(440px,64vh)] min-[850px]:w-[min(430px,38vw)] min-[850px]:max-w-none'
+                  : 'py-0.5 min-[850px]:pr-10 lg:pr-12'
+              )}
             >
-              <motion.div
-                aria-hidden="true"
-                initial={false}
-                animate={{ x: playing ? 44 : 16 }}
-                transition={{ type: 'spring', stiffness: 180, damping: 24 }}
-                className="absolute right-0 hidden h-[min(250px,28vw)] w-[min(250px,28vw)] items-center justify-center rounded-full border border-white/10 bg-[#0b0b0e] shadow-2xl min-[850px]:flex lg:h-[min(300px,28vw)] lg:w-[min(300px,28vw)]"
-                style={{
-                  backgroundImage:
-                    'repeating-radial-gradient(circle at center, #141418 0px, #141418 2px, #09090c 3px, #09090c 5px)',
-                }}
-              >
-                <div
-                  className={cn(
-                    'animate-vinyl flex h-full w-full items-center justify-center',
-                    !playing && 'animate-vinyl-paused'
-                  )}
-                >
-                  <div
-                    className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-[#18181f] shadow-inner lg:h-24 lg:w-24"
-                    style={{ background: 'var(--cover-accent, var(--accent))' }}
-                  >
-                    {song.cover ? (
-                      <img src={song.cover} alt="" className="h-full w-full object-cover opacity-85" />
-                    ) : (
-                      <Disc3 className="h-8 w-8 text-white/80" />
-                    )}
-                  </div>
-                  <div className="absolute h-4 w-4 rounded-full border border-white/25 bg-[#050507]" />
-                </div>
-              </motion.div>
-
               <AnimatePresence mode="wait">
-                <motion.div
-                  key={song.id}
-                  initial={{ opacity: 0, x: 32, scale: 0.94 }}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{ opacity: 0, x: -32, scale: 0.94 }}
-                  transition={{ type: 'spring', stiffness: 280, damping: 28 }}
-                  style={canHover3D ? { rotateX, rotateY } : undefined}
-                  className="relative z-10 h-[clamp(186px,min(72vw,33dvh),320px)] w-[clamp(186px,min(72vw,33dvh),320px)] overflow-hidden rounded-2xl border border-white/15 bg-[var(--surface-2)] shadow-[0_28px_72px_rgba(0,0,0,0.68)] min-[850px]:h-[min(280px,31vw)] min-[850px]:w-[min(280px,31vw)] lg:h-[min(330px,31vw)] lg:w-[min(330px,31vw)]"
-                >
-                  {song.cover ? (
-                    <img
-                      src={song.cover}
-                      alt={`${song.title} cover`}
-                      style={{ transform: 'translateZ(0)', backfaceVisibility: 'hidden' }}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-[var(--text-subtle)]">
-                      <Music2 className="h-20 w-20 opacity-40" aria-hidden="true" />
-                    </div>
-                  )}
-
+                {!sideTab ? (
                   <motion.div
-                    aria-hidden="true"
-                    animate={{ opacity: isHoveringArt ? 1 : 0 }}
-                    transition={{ duration: 0.22, ease: 'easeOut' }}
-                    className="pointer-events-none absolute inset-0"
-                    style={{ background: sleeveSheen }}
-                  />
-                </motion.div>
+                    key="cover-slot"
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.94 }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    onMouseEnter={() => {
+                      if (canHover3D) setIsHoveringArt(true);
+                    }}
+                    onMouseMove={(e) => {
+                      if (canHover3D) handleArtPointer(e);
+                    }}
+                    onMouseLeave={resetArtPointer}
+                    onTouchStart={(e) => {
+                      coverTouchX.current = e.touches[0].clientX;
+                    }}
+                    onTouchEnd={(e) => {
+                      const dx = e.changedTouches[0].clientX - coverTouchX.current;
+                      if (dx < -48) onNext();
+                      else if (dx > 48) onPrev();
+                    }}
+                    className="relative flex touch-pan-y items-center justify-center"
+                  >
+                    <motion.div
+                      aria-hidden="true"
+                      initial={false}
+                      animate={{ x: playing ? 44 : 16 }}
+                      transition={{ type: 'spring', stiffness: 180, damping: 24 }}
+                      className="absolute right-0 hidden h-[min(250px,28vw)] w-[min(250px,28vw)] items-center justify-center rounded-full border border-white/10 bg-[#0b0b0e] shadow-2xl min-[850px]:flex lg:h-[min(300px,28vw)] lg:w-[min(300px,28vw)]"
+                      style={{
+                        backgroundImage:
+                          'repeating-radial-gradient(circle at center, #141418 0px, #141418 2px, #09090c 3px, #09090c 5px)',
+                      }}
+                    >
+                      <div
+                        className={cn(
+                          'animate-vinyl flex h-full w-full items-center justify-center',
+                          !playing && 'animate-vinyl-paused'
+                        )}
+                      >
+                        <div
+                          className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-[#18181f] shadow-inner lg:h-24 lg:w-24"
+                          style={{ background: 'var(--cover-accent, var(--accent))' }}
+                        >
+                          {song.cover ? (
+                            <img src={song.cover} alt="" className="h-full w-full object-cover opacity-85" />
+                          ) : (
+                            <Disc3 className="h-8 w-8 text-white/80" />
+                          )}
+                        </div>
+                        <div className="absolute h-4 w-4 rounded-full border border-white/25 bg-[#050507]" />
+                      </div>
+                    </motion.div>
+
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={song.id}
+                        initial={{ opacity: 0, x: 32, scale: 0.94 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={{ opacity: 0, x: -32, scale: 0.94 }}
+                        transition={{ type: 'spring', stiffness: 280, damping: 28 }}
+                        style={canHover3D ? { rotateX, rotateY } : undefined}
+                        className="relative z-10 h-[clamp(186px,min(72vw,33dvh),320px)] w-[clamp(186px,min(72vw,33dvh),320px)] overflow-hidden rounded-2xl border border-white/15 bg-[var(--surface-2)] shadow-[0_28px_72px_rgba(0,0,0,0.68)] min-[850px]:h-[min(280px,31vw)] min-[850px]:w-[min(280px,31vw)] lg:h-[min(330px,31vw)] lg:w-[min(330px,31vw)]"
+                      >
+                        {song.cover ? (
+                          <img
+                            src={song.cover}
+                            alt={`${song.title} cover`}
+                            style={{ transform: 'translateZ(0)', backfaceVisibility: 'hidden' }}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-[var(--text-subtle)]">
+                            <Music2 className="h-20 w-20 opacity-40" aria-hidden="true" />
+                          </div>
+                        )}
+
+                        <motion.div
+                          aria-hidden="true"
+                          animate={{ opacity: isHoveringArt ? 1 : 0 }}
+                          transition={{ duration: 0.22, ease: 'easeOut' }}
+                          className="pointer-events-none absolute inset-0"
+                          style={{ background: sleeveSheen }}
+                        />
+                      </motion.div>
+                    </AnimatePresence>
+                  </motion.div>
+                ) : sideTab === 'lyrics' ? (
+                  <motion.div
+                    key="lyrics-slot"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    className="flex h-full w-full flex-col px-1"
+                  >
+                    <LyricsView
+                      song={song}
+                      currentTime={currentTime}
+                      duration={duration}
+                      onSeekPct={onSeekPct}
+                      immersive
+                    />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="queue-slot"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    className="flex h-full w-full flex-col px-1"
+                  >
+                    <div className="mb-2 flex shrink-0 items-center justify-between px-1.5 pb-1">
+                      <span className="font-mono-code text-[10px] font-bold tracking-[0.16em] text-[var(--text-muted)] uppercase">
+                        Up Next
+                      </span>
+                      <span className="font-mono-code text-[10px] text-[var(--text-subtle)] uppercase">
+                        {upcomingIds.length} queued
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        WebkitMaskImage:
+                          'linear-gradient(to bottom, transparent 0%, #000 6%, #000 88%, transparent 100%)',
+                        maskImage:
+                          'linear-gradient(to bottom, transparent 0%, #000 6%, #000 88%, transparent 100%)',
+                      }}
+                      className="no-scrollbar min-h-0 flex-1 overflow-y-auto pt-2 pb-10 pr-1"
+                    >
+                      {upcomingIds.length === 0 ? (
+                        <div className="flex h-full items-center justify-center text-center text-sm text-[var(--text-subtle)]">
+                          End of queue. Play an album or playlist to fill Up Next.
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-1">
+                          {upcomingIds.map((id, offset) => {
+                            const s = getSongById(id);
+                            if (!s) return null;
+                            const qIndex = queuePos + 1 + offset;
+                            return (
+                              <button
+                                key={`${id}-${qIndex}`}
+                                type="button"
+                                onClick={() => onJumpQueue(qIndex)}
+                                className="flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-[var(--surface-hover)]/55"
+                              >
+                                {s.cover ? (
+                                  <img
+                                    src={s.cover}
+                                    alt=""
+                                    loading="lazy"
+                                    className="h-11 w-11 shrink-0 rounded-xl border border-[var(--border)] object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-subtle)]">
+                                    <Music2 className="h-4 w-4" aria-hidden="true" />
+                                  </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-sm font-semibold text-[var(--text)]">
+                                    {s.title}
+                                  </div>
+                                  <div className="truncate text-xs text-[var(--text-muted)]">
+                                    {s.artist || 'Unknown'}
+                                  </div>
+                                </div>
+                                <span className="font-mono-code shrink-0 pr-1 text-[11px] text-[var(--text-subtle)]">
+                                  {fmtTime(s.duration || 0)}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
               </AnimatePresence>
             </div>
 
@@ -559,113 +663,31 @@ export function NowPlayingStage({
               </div>
             </div>
 
-            {/* Expandable Lyrics / Up Next Glass Panel */}
-            <AnimatePresence>
-              {sideTab ? (
-                <motion.div
-                  key="side-panel"
-                  initial={{ opacity: 0, y: 14, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 10, scale: 0.97 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="glass-chrome flex h-[260px] w-full max-w-[440px] shrink-0 flex-col rounded-3xl p-5 md:max-w-[740px] xl:h-[420px] xl:w-[310px] xl:max-w-none"
-                >
-                  <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2.5">
-                    <span className="font-mono-code text-xs font-bold tracking-widest text-[var(--accent-bright)] uppercase">
-                      {sideTab === 'queue' ? 'Up Next' : 'Lyrics'}
-                    </span>
-                    <span className="text-xs text-[var(--text-subtle)]">
-                      {sideTab === 'queue' ? `${upcomingIds.length} queued` : song.title}
-                    </span>
-                  </div>
-
-                  <div
-                    className={
-                      sideTab === 'lyrics'
-                        ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
-                        : 'flex-1 overflow-y-auto pr-1'
-                    }
-                  >
-                    {sideTab === 'lyrics' ? (
-                      <LyricsView
-                        song={song}
-                        currentTime={currentTime}
-                        duration={duration}
-                        onSeekPct={onSeekPct}
-                      />
-                    ) : upcomingIds.length === 0 ? (
-                      <div className="flex h-full items-center justify-center text-center text-sm text-[var(--text-subtle)]">
-                        End of queue. Play an album or playlist to fill Up Next.
-                      </div>
-                    ) : (
-                      <div className="flex flex-col gap-1">
-                        {upcomingIds.map((id, offset) => {
-                          const s = getSongById(id);
-                          if (!s) return null;
-                          const qIndex = queuePos + 1 + offset;
-                          return (
-                            <button
-                              key={`${id}-${qIndex}`}
-                              type="button"
-                              onClick={() => onJumpQueue(qIndex)}
-                              className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-[var(--surface-hover)]/70"
-                            >
-                              {s.cover ? (
-                                <img
-                                  src={s.cover}
-                                  alt=""
-                                  loading="lazy"
-                                  className="h-9 w-9 shrink-0 rounded-lg object-cover"
-                                />
-                              ) : (
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)] text-[var(--text-subtle)]">
-                                  <Music2 className="h-4 w-4" aria-hidden="true" />
-                                </div>
-                              )}
-                              <div className="min-w-0 flex-1">
-                                <div className="truncate text-xs font-semibold text-[var(--text)]">
-                                  {s.title}
-                                </div>
-                                <div className="truncate text-[11px] text-[var(--text-muted)]">
-                                  {s.artist || 'Unknown'}
-                                </div>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              ) : (
-                queue.length > 0 && (
-                  <>
-                    <QueueWheel
-                      key="queue-wheel"
-                      queue={queue}
-                      queuePos={queuePos}
-                      playing={playing}
-                      getSongById={getSongById}
-                      onJumpQueue={onJumpQueue}
-                      onPrev={onPrev}
-                      onNext={onNext}
-                      className="hidden xl:flex"
-                    />
-                    <QueueStrip
-                      key="queue-strip"
-                      queue={queue}
-                      queuePos={queuePos}
-                      playing={playing}
-                      getSongById={getSongById}
-                      onJumpQueue={onJumpQueue}
-                      onPrev={onPrev}
-                      onNext={onNext}
-                      className="hidden min-[850px]:flex xl:hidden"
-                    />
-                  </>
-                )
-              )}
-            </AnimatePresence>
+            {/* Always-available QueueWheel (desktop >=1280px) and QueueStrip (tablet 850px-1279px) */}
+            {queue.length > 0 && (
+              <>
+                <QueueWheel
+                  queue={queue}
+                  queuePos={queuePos}
+                  playing={playing}
+                  getSongById={getSongById}
+                  onJumpQueue={onJumpQueue}
+                  onPrev={onPrev}
+                  onNext={onNext}
+                  className="hidden xl:flex"
+                />
+                <QueueStrip
+                  queue={queue}
+                  queuePos={queuePos}
+                  playing={playing}
+                  getSongById={getSongById}
+                  onJumpQueue={onJumpQueue}
+                  onPrev={onPrev}
+                  onNext={onNext}
+                  className="hidden min-[850px]:flex xl:hidden"
+                />
+              </>
+            )}
           </div>
         </motion.div>
       )}

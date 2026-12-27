@@ -9,13 +9,23 @@ interface LyricsViewProps {
   currentTime: number;
   duration: number;
   onSeekPct?: (pct: number) => void;
+  /** Spacious borderless typography + soft edge fade masks for Stage Cover Swap */
+  immersive?: boolean;
 }
 
-export function LyricsView({ song, currentTime, duration, onSeekPct }: LyricsViewProps) {
+export function LyricsView({
+  song,
+  currentTime,
+  duration,
+  onSeekPct,
+  immersive = false,
+}: LyricsViewProps) {
   const [result, setResult] = useState<LyricsResult | null>(() =>
     song ? getCachedLyrics(song) : null
   );
   const [loading, setLoading] = useState(false);
+  // Always defaults to synced ON (not persisted in localStorage)
+  const [syncEnabled, setSyncEnabled] = useState(true);
   const [userScrolling, setUserScrolling] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -74,7 +84,7 @@ export function LyricsView({ song, currentTime, duration, onSeekPct }: LyricsVie
 
   const syncedLines = result?.synced || null;
   const activeIdx = useMemo(() => {
-    if (!syncedLines || syncedLines.length === 0) return -1;
+    if (!syncEnabled || !syncedLines || syncedLines.length === 0) return -1;
     let idx = -1;
     for (let i = 0; i < syncedLines.length; i++) {
       if (currentTime + 0.15 >= syncedLines[i].time) {
@@ -84,11 +94,11 @@ export function LyricsView({ song, currentTime, duration, onSeekPct }: LyricsVie
       }
     }
     return idx;
-  }, [syncedLines, currentTime]);
+  }, [syncEnabled, syncedLines, currentTime]);
 
   // Smoothly auto-scroll active synced line inside ONLY the lyrics container
   useEffect(() => {
-    if (!syncedLines || activeIdx < 0 || userScrolling) return;
+    if (!syncEnabled || !syncedLines || activeIdx < 0 || userScrolling) return;
     const container = scrollRef.current;
     const el = lineRefs.current[activeIdx];
     if (!container || !el) return;
@@ -98,16 +108,17 @@ export function LyricsView({ song, currentTime, duration, onSeekPct }: LyricsVie
       top: Math.max(0, targetTop),
       behavior: 'smooth',
     });
-  }, [activeIdx, syncedLines, userScrolling]);
+  }, [syncEnabled, activeIdx, syncedLines, userScrolling]);
 
   function handleUserScrollIntent() {
+    if (!syncEnabled) return;
     setUserScrolling(true);
     if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
     resumeTimerRef.current = window.setTimeout(() => setUserScrolling(false), 3200);
   }
 
   function handleLineClick(time: number) {
-    if (!onSeekPct) return;
+    if (!syncEnabled || !onSeekPct) return;
     const effective = duration || song?.duration || 0;
     if (effective <= 0) return;
     setUserScrolling(false);
@@ -124,11 +135,14 @@ export function LyricsView({ song, currentTime, duration, onSeekPct }: LyricsVie
 
   if (loading) {
     return (
-      <div className="space-y-3 py-4" aria-label="Loading lyrics">
-        {[82, 64, 90, 58, 76, 68, 84, 52].map((w, i) => (
+      <div
+        className={cn('flex h-full flex-col justify-center space-y-3.5', immersive ? 'px-2 py-6' : 'py-4')}
+        aria-label="Loading lyrics"
+      >
+        {[78, 56, 88, 62, 74, 52, 82].map((w, i) => (
           <div
             key={i}
-            className="skeleton-shimmer h-4 rounded-full"
+            className={cn('skeleton-shimmer rounded-full', immersive ? 'h-5' : 'h-4')}
             style={{ width: `${w}%` }}
           />
         ))}
@@ -138,17 +152,47 @@ export function LyricsView({ song, currentTime, duration, onSeekPct }: LyricsVie
 
   if (syncedLines && syncedLines.length > 0) {
     return (
-      <div className="flex h-full min-h-0 flex-col">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="font-mono-code inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[9.5px] font-bold tracking-[0.12em] text-[var(--accent-bright)] uppercase">
+      <div className="flex h-full min-h-0 w-full flex-col">
+        <div className={cn('mb-2 flex shrink-0 items-center justify-between', immersive && 'px-1.5 pb-1')}>
+          <button
+            type="button"
+            aria-pressed={syncEnabled}
+            onClick={() => {
+              setSyncEnabled((prev) => {
+                const next = !prev;
+                if (!next) {
+                  setUserScrolling(false);
+                }
+                return next;
+              });
+            }}
+            title={syncEnabled ? 'Turn off synced lyrics' : 'Turn on synced lyrics'}
+            className={cn(
+              'font-mono-code inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9.5px] font-bold tracking-[0.14em] uppercase transition-all duration-200',
+              syncEnabled
+                ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--text)] shadow-[0_2px_12px_var(--accent-soft)]'
+                : 'border-[var(--border)] bg-[var(--surface-2)]/40 text-[var(--text-subtle)] opacity-55 hover:border-[var(--border-strong)] hover:opacity-85'
+            )}
+          >
             <span
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ background: 'var(--cover-accent, var(--accent))' }}
+              className={cn(
+                'h-1.5 w-1.5 rounded-full transition-all duration-200',
+                !syncEnabled && 'bg-[var(--text-subtle)] opacity-55'
+              )}
+              style={
+                syncEnabled
+                  ? {
+                      background: 'var(--cover-accent-2, var(--accent-bright))',
+                      boxShadow: '0 0 8px var(--cover-accent-2, var(--accent-bright))',
+                    }
+                  : undefined
+              }
             />
-            Synced
-          </span>
-          <span className="font-mono-code text-[9.5px] text-[var(--text-subtle)] uppercase">
-            Tap line to seek
+            <span>Synced</span>
+          </button>
+
+          <span className="font-mono-code text-[9.5px] tracking-[0.1em] text-[var(--text-subtle)] uppercase">
+            {syncEnabled ? 'Tap line to seek' : 'Static view'}
           </span>
         </div>
 
@@ -156,12 +200,42 @@ export function LyricsView({ song, currentTime, duration, onSeekPct }: LyricsVie
           ref={scrollRef}
           onWheel={handleUserScrollIntent}
           onTouchMove={handleUserScrollIntent}
-          className="relative flex-1 overflow-y-auto scroll-smooth pr-1 pb-24 pt-12"
+          style={
+            immersive
+              ? {
+                  WebkitMaskImage:
+                    'linear-gradient(to bottom, transparent 0%, #000 12%, #000 84%, transparent 100%)',
+                  maskImage:
+                    'linear-gradient(to bottom, transparent 0%, #000 12%, #000 84%, transparent 100%)',
+                }
+              : undefined
+          }
+          className={cn(
+            'no-scrollbar relative min-h-0 flex-1 overflow-y-auto scroll-smooth pr-1',
+            immersive ? 'pt-7 pb-16' : 'pt-10 pb-20'
+          )}
         >
-          <div className="flex flex-col gap-3">
+          <div className={cn('flex flex-col', immersive ? 'gap-2.5' : 'gap-3')}>
             {syncedLines.map((line, i) => {
-              const isActive = i === activeIdx;
-              const isPast = activeIdx >= 0 && i < activeIdx;
+              const isActive = syncEnabled && i === activeIdx;
+              const isPast = syncEnabled && activeIdx >= 0 && i < activeIdx;
+
+              if (!syncEnabled) {
+                return (
+                  <p
+                    key={`${i}-${line.time}`}
+                    className={cn(
+                      'px-1.5 text-left font-medium text-[var(--text)] opacity-88',
+                      immersive
+                        ? 'py-1 text-[16px] leading-relaxed min-[850px]:text-[18px]'
+                        : 'py-0.5 text-[14px] leading-relaxed'
+                    )}
+                  >
+                    {line.text}
+                  </p>
+                );
+              }
+
               return (
                 <button
                   key={`${i}-${line.time}`}
@@ -171,16 +245,25 @@ export function LyricsView({ song, currentTime, duration, onSeekPct }: LyricsVie
                   type="button"
                   onClick={() => handleLineClick(line.time)}
                   className={cn(
-                    'w-full rounded-xl px-2 py-1 text-left transition-all duration-300 hover:bg-[var(--surface-hover)]/45 hover:opacity-100',
-                    isActive
-                      ? 'origin-left scale-[1.03] text-[15px] font-extrabold leading-snug'
+                    'w-full origin-left rounded-xl px-1.5 text-left transition-all duration-300 hover:bg-[var(--surface-hover)]/35 hover:opacity-100',
+                    immersive
+                      ? isActive
+                        ? 'scale-[1.03] py-1.5 text-[20px] font-extrabold leading-snug min-[850px]:text-[24px]'
+                        : isPast
+                        ? 'py-1 text-[17px] font-semibold leading-snug text-[var(--text-subtle)] opacity-42 min-[850px]:text-[21px]'
+                        : 'py-1 text-[17px] font-semibold leading-snug text-[var(--text-muted)] opacity-62 min-[850px]:text-[21px]'
+                      : isActive
+                      ? 'scale-[1.03] py-1 text-[15px] font-extrabold leading-snug'
                       : isPast
-                      ? 'text-[13.5px] font-medium leading-snug text-[var(--text-subtle)] opacity-55'
-                      : 'text-[13.5px] font-semibold leading-snug text-[var(--text-muted)] opacity-75'
+                      ? 'py-1 text-[13.5px] font-medium leading-snug text-[var(--text-subtle)] opacity-55'
+                      : 'py-1 text-[13.5px] font-semibold leading-snug text-[var(--text-muted)] opacity-75'
                   )}
                   style={
                     isActive
-                      ? { color: 'var(--cover-accent-2, var(--accent-bright))' }
+                      ? {
+                          color: 'var(--text)',
+                          textShadow: '0 0 26px var(--cover-glow, rgba(225,29,72,0.28))',
+                        }
                       : undefined
                   }
                 >
@@ -196,9 +279,9 @@ export function LyricsView({ song, currentTime, duration, onSeekPct }: LyricsVie
 
   if (result?.plain) {
     return (
-      <div className="flex h-full min-h-0 flex-col">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="font-mono-code rounded-full border border-[var(--border-strong)] bg-[var(--surface-2)] px-2 py-0.5 text-[9.5px] font-semibold tracking-[0.12em] text-[var(--text-subtle)] uppercase">
+      <div className="flex h-full min-h-0 w-full flex-col">
+        <div className={cn('mb-2 flex shrink-0 items-center justify-between', immersive && 'px-1.5 pb-1')}>
+          <span className="font-mono-code rounded-full border border-[var(--border-strong)] bg-[var(--surface-2)]/70 px-2.5 py-0.5 text-[9.5px] font-semibold tracking-[0.12em] text-[var(--text-subtle)] uppercase">
             {result.source === 'embedded-plain' ? 'Embedded' : 'Plain Text'}
           </span>
           <button
@@ -211,8 +294,28 @@ export function LyricsView({ song, currentTime, duration, onSeekPct }: LyricsVie
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto pr-1">
-          <p className="whitespace-pre-wrap text-sm leading-loose text-[var(--text)]">
+        <div
+          style={
+            immersive
+              ? {
+                  WebkitMaskImage:
+                    'linear-gradient(to bottom, transparent 0%, #000 8%, #000 88%, transparent 100%)',
+                  maskImage:
+                    'linear-gradient(to bottom, transparent 0%, #000 8%, #000 88%, transparent 100%)',
+                }
+              : undefined
+          }
+          className={cn(
+            'no-scrollbar min-h-0 flex-1 overflow-y-auto pr-1',
+            immersive && 'pt-3 pb-10'
+          )}
+        >
+          <p
+            className={cn(
+              'whitespace-pre-wrap px-1 text-[var(--text)] opacity-90',
+              immersive ? 'text-[16px] leading-relaxed min-[850px]:text-[17.5px]' : 'text-sm leading-loose'
+            )}
+          >
             {result.plain}
           </p>
         </div>
