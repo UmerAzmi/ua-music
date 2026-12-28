@@ -39,6 +39,7 @@ import {
   detectR2BaseUrls,
   encodeFileUrl,
   extractPaletteFromBlob,
+  getCoverExportFilename,
   makeSongId,
   normalizeCompare,
   readMp3Metadata,
@@ -315,7 +316,7 @@ export function VaultEditorPage() {
   const handleDownloadSingleCover = async (item: StagedTrack) => {
     if (!item.coverBlob) return;
     const jpg = item.coverBlob.type === 'image/jpeg' ? item.coverBlob : await convertImageToJpeg(item.coverBlob);
-    triggerBlobDownload(jpg, `${item.outputBaseName}.jpg`);
+    triggerBlobDownload(jpg, getCoverExportFilename(item));
   };
 
   const handleDownloadZip = async () => {
@@ -1176,7 +1177,7 @@ export function VaultEditorPage() {
                               {item.coverBlob && (
                                 <>
                                   {' · '}
-                                  <span className="text-[var(--text-muted)]">covers/{item.outputBaseName}.jpg</span>
+                                  <span className="text-[var(--text-muted)]">covers/{getCoverExportFilename(item)}</span>
                                 </>
                               )}
                             </p>

@@ -566,6 +566,23 @@ export async function rewriteMp3WithMetadata(track: StagedTrack): Promise<Blob> 
   return writer.getBlob();
 }
 
+export function getCoverExportFilename(track: Pick<StagedTrack, 'mode' | 'coverUrl' | 'outputBaseName'>): string {
+  if (track.mode === 'update' && track.coverUrl) {
+    const cleanUrl = track.coverUrl.split('?')[0].split('#')[0];
+    const match = cleanUrl.match(/\/covers\/([^/]+)$/i);
+    if (match) {
+      try {
+        const decoded = decodeURIComponent(match[1]).trim();
+        if (decoded) return decoded;
+      } catch {
+        // Fallback below
+      }
+    }
+  }
+  const cleanBase = track.outputBaseName.replace(/\.(mp3|m4a|flac|wav|ogg)+$/i, '').trim() || track.outputBaseName;
+  return `${cleanBase}.jpg`;
+}
+
 export async function createUploadZip(tracks: StagedTrack[]): Promise<Blob> {
   const zip = new JSZip();
   const musicFolder = zip.folder('Music')!;
@@ -581,7 +598,7 @@ export async function createUploadZip(tracks: StagedTrack[]): Promise<Blob> {
         t.coverBlob.type === 'image/jpeg'
           ? t.coverBlob
           : await convertImageToJpeg(t.coverBlob);
-      coversFolder.file(`${t.outputBaseName}.jpg`, jpgBlob);
+      coversFolder.file(getCoverExportFilename(t), jpgBlob);
     }
   }
 
