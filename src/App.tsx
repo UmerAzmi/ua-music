@@ -71,6 +71,69 @@ function navEquals(a: NavState, b: NavState): boolean {
   );
 }
 
+// Distinct URL hash fragments prevent Android Chrome's edge back-swipe from skipping
+// same-URL pushState entries (History Manipulation Intervention).
+function navToHash(state: NavState): string {
+  let base = '#home';
+  if (state.view === 'library') base = '#songs';
+  else if (state.view === 'albums') base = '#albums';
+  else if (state.view === 'artists') base = '#artists';
+  else if (state.view === 'liked') base = '#liked';
+  else if (state.view === 'album-detail' && state.album) base = `#album/${encodeURIComponent(state.album)}`;
+  else if (state.view === 'artist-detail' && state.artist) base = `#artist/${encodeURIComponent(state.artist)}`;
+  else if (state.view === 'playlist' && state.playlistId) base = `#playlist/${encodeURIComponent(state.playlistId)}`;
+
+  const extras: string[] = [];
+  if (state.npOpen) extras.push('stage=1');
+  if (state.drawer) extras.push(`drawer=${state.drawer}`);
+  return extras.length ? `${base}?${extras.join('&')}` : base;
+}
+
+function parseHashToNav(rawHash: string): NavState {
+  const hash = (rawHash || '').replace(/^#/, '');
+  if (!hash) return ROOT_NAV;
+  const [pathPart, queryPart = ''] = hash.split('?');
+  const params = new URLSearchParams(queryPart);
+  const npOpen = params.get('stage') === '1';
+  const drawerRaw = params.get('drawer');
+  const drawer: DrawerMode =
+    drawerRaw === 'queue' || drawerRaw === 'lyrics' || drawerRaw === 'details' ? drawerRaw : null;
+
+  let view: ViewMode = 'home';
+  let album: string | null = null;
+  let artist: string | null = null;
+  let playlistId: string | null = null;
+
+  if (pathPart === 'songs') view = 'library';
+  else if (pathPart === 'albums') view = 'albums';
+  else if (pathPart === 'artists') view = 'artists';
+  else if (pathPart === 'liked') view = 'liked';
+  else if (pathPart.startsWith('album/')) {
+    view = 'album-detail';
+    try {
+      album = decodeURIComponent(pathPart.slice(6)) || null;
+    } catch {
+      album = null;
+    }
+  } else if (pathPart.startsWith('artist/')) {
+    view = 'artist-detail';
+    try {
+      artist = decodeURIComponent(pathPart.slice(7)) || null;
+    } catch {
+      artist = null;
+    }
+  } else if (pathPart.startsWith('playlist/')) {
+    view = 'playlist';
+    try {
+      playlistId = decodeURIComponent(pathPart.slice(9)) || null;
+    } catch {
+      playlistId = null;
+    }
+  }
+
+  return { view, album, artist, playlistId, npOpen, drawer };
+}
+
 export function App() {
   const { theme, toggleTheme } = useTheme();
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -167,18 +230,19 @@ export function App() {
     drawer: activeDrawer,
   };
 
-  // Anchor root History entry once unlocked so Android/PC Back unwinds in-app views instead of exiting immediately
+  // Anchor root History entry with a real hash fragment once unlocked so Android back-swipe unwinds in-app views
   useEffect(() => {
     if (!unlocked || historyAnchoredRef.current) return;
     historyAnchoredRef.current = true;
     historyDepthRef.current = 0;
-    window.history.replaceState({ uaNav: ROOT_NAV }, '');
+    window.history.replaceState({ uaNav: ROOT_NAV }, '', navToHash(ROOT_NAV));
   }, [unlocked]);
 
   useEffect(() => {
     if (!unlocked) return;
     const onPopState = (e: PopStateEvent) => {
-      const incoming = (e.state?.uaNav as NavState | undefined) || ROOT_NAV;
+      const incoming =
+        (e.state?.uaNav as NavState | undefined) || parseHashToNav(window.location.hash);
       const prev = navRef.current;
       historyDepthRef.current = Math.max(0, historyDepthRef.current - 1);
 
@@ -223,11 +287,12 @@ export function App() {
     setNpOpen(next.npOpen);
     setActiveDrawer(next.drawer);
 
+    const hash = navToHash(next);
     if (mode === 'push') {
       historyDepthRef.current += 1;
-      window.history.pushState({ uaNav: next }, '');
+      window.history.pushState({ uaNav: next }, '', hash);
     } else {
-      window.history.replaceState({ uaNav: next }, '');
+      window.history.replaceState({ uaNav: next }, '', hash);
     }
   }, []);
 
@@ -285,7 +350,8 @@ export function App() {
       const clean = search.trim().toLowerCase();
       setDebouncedSearch(clean);
       if (clean && !['library', 'album-detail', 'artist-detail'].includes(view)) {
-        applyNav({ view: 'library', playlistId: null, npOpen: false, drawer: null }, 'push');
+        // Use 'replace' inside debounced timer so Android Chrome never flags it as a skippable non-gesture pushState
+        applyNav({ view: 'library', playlistId: null, npOpen: false, drawer: null }, 'replace');
       }
     }, 160);
     return () => clearTimeout(t);

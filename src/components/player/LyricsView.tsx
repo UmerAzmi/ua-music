@@ -151,7 +151,10 @@ export function LyricsView({
   if (loading) {
     return (
       <div
-        className={cn('flex h-full flex-col justify-center space-y-3.5', immersive ? 'px-2 py-6' : 'py-4')}
+        className={cn(
+          'flex h-full flex-col justify-center space-y-3.5',
+          immersive ? 'px-2 py-6 max-[849px]:items-center min-[850px]:items-start' : 'py-4'
+        )}
         aria-label="Loading lyrics"
       >
         {[78, 56, 88, 62, 74, 52, 82].map((w, i) => (
