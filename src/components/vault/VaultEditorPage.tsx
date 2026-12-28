@@ -644,43 +644,46 @@ export function VaultEditorPage() {
   return (
     <div ref={scrollContainerRef} className="h-full w-full overflow-y-auto bg-[var(--bg)] text-[var(--text)]">
       {/* Spacious Floating Frosted Glass Header */}
-      <header className="sticky top-0 z-30 bg-gradient-to-b from-[var(--bg)] via-[var(--bg)]/85 to-transparent px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
-        <div className="glass-chrome mx-auto flex min-h-[68px] max-w-6xl flex-wrap items-center justify-between gap-4 rounded-3xl px-5 py-3 sm:min-h-[76px] sm:rounded-full sm:px-7">
-          <div className="flex items-center gap-3.5">
-            <BrandMark className="h-10 w-10 rounded-full sm:h-11 sm:w-11" />
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="font-display text-lg font-extrabold tracking-[0.06em] uppercase sm:text-[1.2rem]">
-                  Vault Studio
+      <header className="sticky top-0 z-30 bg-gradient-to-b from-[var(--bg)] via-[var(--bg)]/85 to-transparent px-3 pt-3 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3">
+        <div className="glass-chrome mx-auto flex min-h-[60px] max-w-6xl items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 sm:min-h-[76px] sm:gap-4 sm:rounded-full sm:px-7 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
+            <BrandMark className="h-9 w-9 shrink-0 rounded-full sm:h-11 sm:w-11" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 sm:gap-2.5">
+                <h1 className="font-display text-[15px] font-extrabold tracking-[0.05em] whitespace-nowrap uppercase sm:text-[1.2rem] sm:tracking-[0.06em]">
+                  <span className="sm:hidden">Studio</span>
+                  <span className="hidden sm:inline">Vault Studio</span>
                 </h1>
-                <span className="font-mono-code rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--accent-bright)]">
+                <span className="font-mono-code hidden shrink-0 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap text-[var(--accent-bright)] sm:inline-flex">
                   {librarySongs.length} tracks
                 </span>
               </div>
-              <p className="font-mono-code mt-0.5 text-[10px] tracking-[0.12em] text-[var(--text-subtle)] uppercase">
-                Owner session active · All slots preserved
+              <p className="font-mono-code mt-0.5 truncate text-[9.5px] tracking-[0.1em] whitespace-nowrap text-[var(--text-subtle)] uppercase sm:text-[10px] sm:tracking-[0.12em]">
+                <span className="sm:hidden">{librarySongs.length} tracks · Owner</span>
+                <span className="hidden sm:inline">Owner session active · All slots preserved</span>
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             {dirtyLibrary ? (
               <button
                 type="button"
                 onClick={handleDownloadVault}
                 disabled={exportingVault}
                 title="Download encrypted catalog to replace public/library.vault on GitHub"
-                className="font-mono-code inline-flex h-10 items-center gap-2 rounded-full bg-[var(--accent)] px-5 text-[11px] font-bold tracking-[0.12em] text-white uppercase shadow-[0_6px_22px_var(--accent-glow)] transition hover:brightness-110 disabled:opacity-60"
+                className="font-mono-code inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 text-[10px] font-bold tracking-[0.1em] whitespace-nowrap text-white uppercase shadow-[0_6px_22px_var(--accent-glow)] transition hover:brightness-110 disabled:opacity-60 sm:h-10 sm:gap-2 sm:px-5 sm:text-[11px] sm:tracking-[0.12em]"
               >
                 {exportingVault ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Download className="h-3.5 w-3.5" />
                 )}
-                <span>Save library.vault</span>
+                <span className="sm:hidden">Save</span>
+                <span className="hidden sm:inline">Save library.vault</span>
               </button>
             ) : (
-              <span className="font-mono-code hidden items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/55 px-3.5 py-2 text-[10px] font-semibold tracking-[0.1em] text-[var(--text-subtle)] uppercase sm:inline-flex">
+              <span className="font-mono-code hidden items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/55 px-3.5 py-2 text-[10px] font-semibold tracking-[0.1em] whitespace-nowrap text-[var(--text-subtle)] uppercase sm:inline-flex">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)]" />
                 <span>Synced</span>
               </span>
@@ -690,7 +693,8 @@ export function VaultEditorPage() {
 
             <a
               href="#home"
-              className="font-mono-code inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface-2)]/70 px-4 text-[10px] font-semibold tracking-[0.1em] text-[var(--text-muted)] uppercase transition-colors hover:border-[var(--accent-border)] hover:text-[var(--text)]"
+              aria-label="Back to Player"
+              className="font-mono-code inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface-2)]/70 text-[10px] font-semibold tracking-[0.1em] whitespace-nowrap text-[var(--text-muted)] uppercase transition-colors hover:border-[var(--accent-border)] hover:text-[var(--text)] sm:h-10 sm:w-auto sm:px-4"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Player</span>
@@ -794,31 +798,31 @@ export function VaultEditorPage() {
         )}
 
         {/* Mode Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)]/80 p-1">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+          <div className="flex w-full rounded-full border border-[var(--border)] bg-[var(--surface)]/80 p-1 sm:inline-flex sm:w-auto">
             <button
               type="button"
               onClick={() => setActiveTab('upload')}
               className={cn(
-                'font-mono-code rounded-full px-4 py-2 text-[11px] font-bold tracking-[0.1em] uppercase transition',
+                'font-mono-code flex-1 rounded-full px-3 py-2 text-[10px] font-bold tracking-[0.08em] whitespace-nowrap uppercase transition sm:flex-none sm:px-4 sm:text-[11px] sm:tracking-[0.1em]',
                 activeTab === 'upload'
                   ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] ring-1 ring-[var(--accent-border)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               )}
             >
-              Upload & Update {staged.length > 0 && `(${staged.length})`}
+              Upload & Update{staged.length > 0 ? ` (${staged.length})` : ''}
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('library')}
               className={cn(
-                'font-mono-code rounded-full px-4 py-2 text-[11px] font-bold tracking-[0.1em] uppercase transition',
+                'font-mono-code flex-1 rounded-full px-3 py-2 text-[10px] font-bold tracking-[0.08em] whitespace-nowrap uppercase transition sm:flex-none sm:px-4 sm:text-[11px] sm:tracking-[0.1em]',
                 activeTab === 'library'
                   ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] ring-1 ring-[var(--accent-border)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               )}
             >
-              Browse Library ({librarySongs.length})
+              Library ({librarySongs.length})
             </button>
           </div>
 
@@ -827,7 +831,7 @@ export function VaultEditorPage() {
               href="https://dash.cloudflare.com/?to=/:account/r2/default/buckets/ua-music"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono-code inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/70 px-3 py-1.5 text-[10px] text-[var(--text-subtle)] transition-colors hover:border-[var(--accent-border)] hover:text-[var(--text)]"
+              className="font-mono-code inline-flex self-start items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/70 px-3 py-1.5 text-[10px] whitespace-nowrap text-[var(--text-subtle)] transition-colors hover:border-[var(--accent-border)] hover:text-[var(--text)] sm:self-auto"
             >
               <Link2 className="h-3 w-3 text-[var(--success)]" />
               <span>R2 bucket</span>
@@ -958,7 +962,7 @@ export function VaultEditorPage() {
                               )}
                             </div>
 
-                            <div className="grid grid-cols-2 gap-1.5">
+                            <div className="grid grid-cols-1 gap-1.5 min-[440px]:grid-cols-2">
                               <label className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-1 text-[10px]">
                                 <input
                                   type="color"
@@ -1304,8 +1308,14 @@ export function VaultEditorPage() {
                       <div className="truncate text-sm font-semibold">{song.title}</div>
                       <div className="truncate text-xs text-[var(--text-muted)]">
                         {song.artist || 'Unknown Artist'}
-                        {song.album ? ` · ${song.album}` : ''}
+                        {song.year ? ` · ${song.year}` : ''}
+                        {song.duration ? ` · ${fmtTime(song.duration)}` : ''}
                       </div>
+                      {song.album && (
+                        <div className="hidden truncate text-[11px] text-[var(--text-subtle)] sm:block">
+                          {song.album}
+                        </div>
+                      )}
                     </div>
                     {song.palette && (
                       <div className="hidden items-center gap-1 sm:flex" title={song.palette.join(', ')}>
@@ -1378,8 +1388,8 @@ export function VaultEditorPage() {
 
       {/* Sticky Bottom Batch Action Bar */}
       {(staged.length > 0 || dirtyLibrary) && (
-        <div className="fixed inset-x-0 bottom-4 z-30 flex justify-center px-4">
-          <div className="glass-chrome flex flex-wrap items-center justify-center gap-2 rounded-full px-4 py-2.5 sm:gap-3">
+        <div className="fixed inset-x-0 bottom-3 z-30 flex justify-center px-3 sm:bottom-4 sm:px-4">
+          <div className="glass-chrome flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl px-3 py-2.5 sm:gap-3 sm:rounded-full sm:px-4">
             {staged.length > 0 && (
               <button
                 type="button"
