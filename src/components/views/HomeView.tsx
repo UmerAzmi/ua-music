@@ -139,9 +139,9 @@ export function HomeView({
             className="pointer-events-none absolute top-1/2 -right-24 hidden h-[360px] w-[360px] -translate-y-1/2 rounded-full border border-[var(--border-strong)] opacity-60 xl:block"
           />
 
-          <div className="relative z-20 grid grid-cols-1 items-center gap-7 px-4 py-7 sm:px-6 md:px-10 md:py-11 lg:grid-cols-[minmax(0,1.08fr)_auto_auto] lg:gap-10 xl:px-14">
+          <div className="relative z-20 grid grid-cols-1 items-center gap-7 px-4 py-7 sm:px-6 md:grid-cols-[minmax(0,1.15fr)_auto] md:gap-8 md:px-9 md:py-10 lg:gap-10 lg:px-10 lg:py-11 xl:grid-cols-[minmax(0,1.08fr)_auto_auto] xl:px-14">
             {/* LEFT: Asymmetric Editorial Copy & LOOP Micro Specs */}
-            <div className="flex min-w-0 flex-col items-start">
+            <div className="flex min-w-0 flex-col items-center text-center md:items-start md:text-left">
               <div className="mb-3 flex items-center gap-3">
                 <span className="font-mono-code inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-[var(--text-subtle)] uppercase">
                   <span
@@ -185,7 +185,7 @@ export function HomeView({
               </AnimatePresence>
 
               {/* Uppercase Industrial Micro Spec Strip (LOOP-inspired tabular-nums) */}
-              <dl className="font-mono-code mt-6 grid w-full max-w-[420px] grid-cols-3 gap-3 border-y border-[var(--border)] py-3">
+              <dl className="font-mono-code mx-auto mt-6 grid w-full max-w-[420px] grid-cols-3 gap-3 border-y border-[var(--border)] py-3 md:mx-0">
                 <div>
                   <dt className="text-[9.5px] font-semibold tracking-[0.14em] text-[var(--text-subtle)] uppercase">
                     Length
@@ -213,7 +213,7 @@ export function HomeView({
               </dl>
 
               {/* High-contrast Primary CTA + Secondary + Bracketed Live Curve */}
-              <div className="mt-5 flex flex-nowrap items-center gap-2 sm:mt-6 sm:flex-wrap sm:gap-3">
+              <div className="mt-5 flex flex-nowrap items-center justify-center gap-2 sm:mt-6 sm:flex-wrap sm:gap-3 md:justify-start">
                 <motion.button
                   type="button"
                   whileHover={{ scale: 1.03 }}
@@ -269,7 +269,7 @@ export function HomeView({
             </div>
 
             {/* CENTER: Tilted Floating Album Sleeve + Peeking Vinyl + Quick Stepper */}
-            <div className="flex items-center justify-center lg:px-4">
+            <div className="flex items-center justify-center md:justify-end xl:justify-center xl:px-4">
               <div className="relative inline-flex items-center justify-center">
                 {/* Atmospheric cover glow */}
                 <div
@@ -286,7 +286,7 @@ export function HomeView({
                   aria-hidden="true"
                   animate={{ x: heroIsActive && playing ? 42 : 20 }}
                   transition={{ type: 'spring', stiffness: 190, damping: 24 }}
-                  className="hidden h-[205px] w-[205px] rounded-full border border-white/10 bg-[#0b0b0e] shadow-2xl sm:absolute sm:right-0 sm:flex md:h-[230px] md:w-[230px]"
+                  className="hidden h-[205px] w-[205px] rounded-full border border-white/10 bg-[#0b0b0e] shadow-2xl sm:absolute sm:right-0 sm:flex md:h-[196px] md:w-[196px] lg:h-[230px] lg:w-[230px]"
                   style={{
                     backgroundImage:
                       'repeating-radial-gradient(circle at center, #15151a 0px, #15151a 2px, #09090d 3px, #09090d 5px)',
@@ -324,7 +324,7 @@ export function HomeView({
                     exit={{ opacity: 0, x: -30, rotate: -8, scale: 0.94 }}
                     whileHover={{ rotate: 0, scale: 1.03 }}
                     transition={{ type: 'spring', stiffness: 280, damping: 26 }}
-                    className="relative z-10 h-[220px] w-[220px] overflow-hidden rounded-2xl border border-white/15 bg-[var(--surface-2)] shadow-[0_32px_70px_rgba(0,0,0,0.52)] sm:mr-8 md:h-[268px] md:w-[268px]"
+                    className="relative z-10 h-[220px] w-[220px] overflow-hidden rounded-2xl border border-white/15 bg-[var(--surface-2)] shadow-[0_32px_70px_rgba(0,0,0,0.52)] sm:mr-8 md:mr-10 md:h-[224px] md:w-[224px] lg:mr-8 lg:h-[268px] lg:w-[268px]"
                   >
                     {heroSong.cover ? (
                       <img
@@ -501,7 +501,7 @@ export function HomeView({
                       onPlaySong(s, allQueue);
                     }
                   }}
-                  className="flex flex-col text-left"
+                  className="flex flex-col text-center"
                 >
                   <div className="relative mb-3 aspect-square w-full overflow-hidden rounded-xl bg-[var(--surface-2)]">
                     {s.cover ? (
@@ -568,7 +568,7 @@ export function HomeView({
                       onGoAlbum(a.name);
                     }
                   }}
-                  className="flex flex-col text-left"
+                  className="flex flex-col text-center"
                 >
                   <div className="relative mb-3 aspect-square w-full overflow-hidden rounded-xl bg-[var(--surface-2)]">
                     {a.cover ? (

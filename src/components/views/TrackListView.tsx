@@ -105,31 +105,43 @@ export function TrackListView({
       )}
 
       {/* Hero Banner */}
-      <section className="relative mb-6 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)]/80 p-5 shadow-[var(--shadow-md)] backdrop-blur-sm sm:p-7">
-        {/* Giant faint background watermark */}
-        <div
-          aria-hidden="true"
-          className="font-display pointer-events-none absolute top-1/2 right-6 -translate-y-1/2 whitespace-nowrap text-[clamp(4rem,11vw,9rem)] leading-none font-extrabold tracking-[-0.04em] text-[var(--watermark)] uppercase select-none"
-        >
-          {(searchQuery ? 'SEARCH' : heading).split(/[\s,&]+/)[0].slice(0, 9)}
-        </div>
-        {backdropUrl && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 scale-125 bg-cover bg-center opacity-22 blur-[60px] saturate-150"
-            style={{ backgroundImage: `url('${backdropUrl}')` }}
-          />
-        )}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(125deg, var(--accent-soft) 0%, transparent 55%)',
-          }}
-        />
+      {(() => {
+        const hasHeroArtwork =
+          view === 'liked' ||
+          view === 'playlist' ||
+          view === 'album-detail' ||
+          view === 'artist-detail';
+        return (
+          <section className="relative mb-6 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)]/80 p-5 shadow-[var(--shadow-md)] backdrop-blur-sm sm:p-7">
+            {/* Giant faint background watermark */}
+            <div
+              aria-hidden="true"
+              className="font-display pointer-events-none absolute top-1/2 right-6 -translate-y-1/2 whitespace-nowrap text-[clamp(4rem,11vw,9rem)] leading-none font-extrabold tracking-[-0.04em] text-[var(--watermark)] uppercase select-none"
+            >
+              {(searchQuery ? 'SEARCH' : heading).split(/[\s,&]+/)[0].slice(0, 9)}
+            </div>
+            {backdropUrl && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 scale-125 bg-cover bg-center opacity-22 blur-[60px] saturate-150"
+                style={{ backgroundImage: `url('${backdropUrl}')` }}
+              />
+            )}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(125deg, var(--accent-soft) 0%, transparent 55%)',
+              }}
+            />
 
-        <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-end">
+            <div
+              className={cn(
+                'relative z-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:text-left',
+                hasHeroArtwork && 'items-center text-center'
+              )}
+            >
           {/* Dynamic Hero Artwork */}
           {view === 'liked' && (
             <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-2xl border border-[var(--accent-border)] bg-gradient-to-br from-[var(--accent)] to-[var(--accent-deep)] text-white shadow-[0_14px_36px_var(--accent-glow)] sm:h-40 sm:w-40">
@@ -181,7 +193,7 @@ export function TrackListView({
             </div>
           )}
 
-          <div className="min-w-0 flex-1">
+          <div className="w-full min-w-0 flex-1 sm:w-auto">
             <span className="font-mono-code text-[11px] font-bold tracking-[0.16em] text-[var(--accent-bright)] uppercase">
               {badge}
             </span>
@@ -193,7 +205,12 @@ export function TrackListView({
             </p>
 
             {songs.length > 0 && (
-              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <div
+                className={cn(
+                  'mt-5 flex flex-wrap items-center gap-2.5 sm:justify-start',
+                  hasHeroArtwork && 'justify-center'
+                )}
+              >
                 <motion.button
                   type="button"
                   whileHover={{ scale: 1.03 }}
@@ -229,6 +246,8 @@ export function TrackListView({
           </div>
         </div>
       </section>
+        );
+      })()}
 
       {/* Empty State vs Tracklist */}
       {songs.length === 0 ? (

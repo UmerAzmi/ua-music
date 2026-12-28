@@ -95,7 +95,7 @@ export function TopNavBar({
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-2.5 lg:px-6 lg:pt-3">
       {/* Desktop Floating Frosted Glass Navigation Bar */}
-      <div className="glass-chrome pointer-events-auto mx-auto hidden h-[60px] w-full max-w-[1440px] items-center justify-between gap-4 rounded-full px-4 lg:flex xl:px-5">
+      <div className="glass-chrome pointer-events-auto mx-auto hidden h-[60px] w-full max-w-[1440px] items-center justify-between gap-2 rounded-full px-3 lg:flex xl:gap-4 xl:px-5">
         {/* Left: Brand Identity */}
         <button
           type="button"
@@ -110,7 +110,7 @@ export function TopNavBar({
         </button>
 
         {/* Center: Clean Borderless Nav Links with Soft Active Pill */}
-        <nav aria-label="Primary navigation" className="flex items-center gap-1 xl:gap-1.5">
+        <nav aria-label="Primary navigation" className="flex items-center gap-0.5 xl:gap-1.5">
           {NAV_TABS.map((tab) => {
             const isActive = activeView === tab.id && !activePlaylistId;
             return (
@@ -120,7 +120,7 @@ export function TopNavBar({
                 onClick={() => onSelectView(tab.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'relative flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium whitespace-nowrap transition-colors',
+                  'relative flex items-center gap-1.5 rounded-full px-2.5 py-2 text-[13px] font-medium whitespace-nowrap transition-colors xl:px-3.5',
                   isActive
                     ? 'font-semibold text-[var(--text)]'
                     : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)]/45 hover:text-[var(--text)]'
@@ -145,8 +145,8 @@ export function TopNavBar({
         </nav>
 
         {/* Right: Pill Search + Ghost Vault Menu + Theme Toggle + Sleek Shuffle Pill */}
-        <div className="flex shrink-0 items-center gap-2 xl:gap-2.5">
-          <div className="relative flex w-[195px] items-center xl:w-[245px]">
+        <div className="flex shrink-0 items-center gap-1.5 xl:gap-2.5">
+          <div className="relative flex w-[155px] items-center xl:w-[245px]">
             <Search
               className="pointer-events-none absolute left-3.5 h-3.5 w-3.5 text-[var(--text-subtle)]"
               aria-hidden="true"

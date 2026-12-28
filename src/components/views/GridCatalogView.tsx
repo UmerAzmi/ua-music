@@ -123,7 +123,7 @@ export function GridCatalogView({
                     onOpenAlbum(a.name);
                   }
                 }}
-                className="flex flex-col text-left"
+                className="flex flex-col text-center"
               >
                 <div className="relative mb-3 aspect-square w-full">
                   {/* Subtle peeking vinyl disc revealed on hover */}
@@ -165,14 +165,7 @@ export function GridCatalogView({
                 </div>
 
                 <div className="truncate text-sm font-semibold text-[var(--text)]">{a.name}</div>
-                <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-                  <span className="truncate">{a.artist}</span>
-                  {a.year && (
-                    <span className="font-mono-code shrink-0 rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[10px] text-[var(--text-subtle)]">
-                      {a.year}
-                    </span>
-                  )}
-                </div>
+                <div className="mt-0.5 truncate text-xs text-[var(--text-muted)]">{a.artist}</div>
               </div>
             </SpotlightCard>
           ))}
