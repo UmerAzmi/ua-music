@@ -1,4 +1,3 @@
-import { memo, useMemo } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -36,7 +35,7 @@ interface TrackListViewProps {
   onDeletePlaylist: (id: string) => void;
 }
 
-export const TrackListView = memo(function TrackListView({
+export function TrackListView({
   view,
   songs,
   searchQuery,
@@ -81,32 +80,16 @@ export const TrackListView = memo(function TrackListView({
     badge = 'Search Results';
   }
 
-  const { totalSeconds, viewQueue, backdropUrl, playlistCovers } = useMemo(() => {
-    let sec = 0;
-    let firstCover = '';
-    const queue: string[] = [];
-    const seenCovers = new Set<string>();
-    for (const s of songs) {
-      sec += s.duration || 0;
-      queue.push(s.id);
-      if (s.cover) {
-        if (!firstCover) firstCover = s.cover;
-        if (seenCovers.size < 4) seenCovers.add(s.cover);
-      }
-    }
-    return {
-      totalSeconds: sec,
-      viewQueue: queue,
-      backdropUrl: firstCover,
-      playlistCovers: [...seenCovers],
-    };
-  }, [songs]);
-
+  const totalSeconds = songs.reduce((acc, s) => acc + (s.duration || 0), 0);
   const metaParts = [
     ...metaExtras,
     `${songs.length} ${songs.length === 1 ? 'track' : 'tracks'}`,
     formatRuntime(totalSeconds),
   ];
+  const viewQueue = songs.map((s) => s.id);
+
+  const backdropUrl = songs.find((s) => s.cover)?.cover || '';
+  const playlistCovers = [...new Set(songs.map((s) => s.cover).filter(Boolean))].slice(0, 4);
 
   return (
     <div className="pb-10">
@@ -140,7 +123,7 @@ export const TrackListView = memo(function TrackListView({
             {backdropUrl && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 scale-125 transform-gpu bg-cover bg-center opacity-22 blur-[60px] saturate-150"
+                className="pointer-events-none absolute inset-0 scale-125 bg-cover bg-center opacity-22 blur-[60px] saturate-150"
                 style={{ backgroundImage: `url('${backdropUrl}')` }}
               />
             )}
@@ -450,4 +433,4 @@ export const TrackListView = memo(function TrackListView({
       )}
     </div>
   );
-});
+}

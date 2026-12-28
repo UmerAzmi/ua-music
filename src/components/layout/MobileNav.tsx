@@ -1,4 +1,3 @@
-import { memo } from 'react';
 import { motion } from 'motion/react';
 import { Home, Music2, Disc3, Mic2, Heart } from 'lucide-react';
 import type { ViewMode } from '../../types/music';
@@ -17,7 +16,7 @@ const ITEMS: { id: ViewMode; label: string; icon: React.ReactNode }[] = [
   { id: 'liked', label: 'Liked', icon: <Heart className="h-5 w-5" /> },
 ];
 
-export const MobileNav = memo(function MobileNav({ activeView, onSelectView }: MobileNavProps) {
+export function MobileNav({ activeView, onSelectView }: MobileNavProps) {
   return (
     <nav
       aria-label="Mobile navigation"
@@ -55,4 +54,4 @@ export const MobileNav = memo(function MobileNav({ activeView, onSelectView }: M
       </div>
     </nav>
   );
-});
+}

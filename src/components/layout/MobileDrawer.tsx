@@ -1,4 +1,3 @@
-import { memo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Home,
@@ -38,7 +37,7 @@ const NAV_ITEMS: { id: ViewMode; label: string; icon: React.ReactNode }[] = [
   { id: 'liked', label: 'Liked Songs', icon: <Heart className="h-4 w-4" /> },
 ];
 
-export const MobileDrawer = memo(function MobileDrawer({
+export function MobileDrawer({
   open,
   activeView,
   activePlaylistId,
@@ -174,4 +173,4 @@ export const MobileDrawer = memo(function MobileDrawer({
       )}
     </AnimatePresence>
   );
-});
+}

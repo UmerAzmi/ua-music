@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Disc3,
@@ -32,7 +32,7 @@ interface HomeViewProps {
   onOpenNowPlaying: () => void;
 }
 
-export const HomeView = memo(function HomeView({
+export function HomeView({
   allSongs,
   albums,
   artistCount,
@@ -50,22 +50,15 @@ export const HomeView = memo(function HomeView({
   onSwitchView,
   onOpenNowPlaying,
 }: HomeViewProps) {
-  const recentSongs = useMemo(
-    () => recentIds.map((id) => getSongById(id)).filter((s): s is Song => Boolean(s)),
-    [recentIds, getSongById]
-  );
-
-  const quickPool = useMemo(() => {
-    const pool: Song[] = [...recentSongs];
-    for (const s of allSongs) {
-      if (pool.length >= 6) break;
-      if (!pool.some((q) => q.id === s.id)) pool.push(s);
-    }
-    return pool;
-  }, [recentSongs, allSongs]);
+  const recentSongs = recentIds.map((id) => getSongById(id)).filter((s): s is Song => Boolean(s));
+  const quickPool: Song[] = [...recentSongs];
+  for (const s of allSongs) {
+    if (quickPool.length >= 6) break;
+    if (!quickPool.some((q) => q.id === s.id)) quickPool.push(s);
+  }
 
   const allQueue = useMemo(() => allSongs.map((s) => s.id), [allSongs]);
-  const featuredAlbums = useMemo(() => albums.slice(0, 12), [albums]);
+  const featuredAlbums = albums.slice(0, 12);
 
   // Featured hero track defaults to currently playing, else first recent, else first song
   const heroSong = currentSong ?? recentSongs[0] ?? allSongs[0] ?? null;
@@ -662,4 +655,4 @@ export const HomeView = memo(function HomeView({
       )}
     </div>
   );
-});
+}
