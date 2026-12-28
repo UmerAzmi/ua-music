@@ -460,10 +460,7 @@ export function NowPlayingStage({
                 </h2>
                 <button
                   type="button"
-                  onClick={() => {
-                    onClose();
-                    onGoArtist(song.artist);
-                  }}
+                  onClick={() => onGoArtist(song.artist)}
                   className="mt-0.5 text-sm font-semibold hover:underline min-[850px]:text-base"
                   style={{ color: 'var(--cover-accent-2, var(--accent-bright))' }}
                 >
@@ -474,10 +471,7 @@ export function NowPlayingStage({
                     <Disc3 className="h-3.5 w-3.5 text-[var(--accent-bright)]" aria-hidden="true" />
                     <button
                       type="button"
-                      onClick={() => {
-                        onClose();
-                        onGoAlbum(song.album);
-                      }}
+                      onClick={() => onGoAlbum(song.album)}
                       className="hover:text-[var(--text)] hover:underline"
                     >
                       {song.album}

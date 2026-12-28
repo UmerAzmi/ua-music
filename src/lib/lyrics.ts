@@ -5,11 +5,23 @@ export interface LyricLine {
   text: string;
 }
 
+export interface LyricCandidate {
+  id?: number;
+  label: string;
+  source: 'lrclib-synced' | 'lrclib-plain';
+  synced: LyricLine[] | null;
+  plain: string | null;
+  duration?: number;
+}
+
 export interface LyricsResult {
   source: 'lrclib-synced' | 'lrclib-plain' | 'embedded-plain' | 'none';
   synced: LyricLine[] | null;
   plain: string | null;
   fetchedAt: number;
+  /** Unique alternate LRCLIB matches so users can switch versions if a track is mis-matched */
+  alternates?: LyricCandidate[];
+  activeAltIdx?: number;
 }
 
 interface CacheMap {
@@ -17,6 +29,7 @@ interface CacheMap {
 }
 
 interface LrclibTrack {
+  id?: number;
   trackName?: string;
   artistName?: string;
   albumName?: string;
@@ -26,11 +39,12 @@ interface LrclibTrack {
   syncedLyrics?: string | null;
 }
 
-const CACHE_KEY = 'ua-music-lyrics-cache-v1';
+// Bumped to v2 so previously poisoned single-hit /api/get entries (e.g. Pray - Sam Smith) re-fetch via consensus matching
+const CACHE_KEY = 'ua-music-lyrics-cache-v2';
 const MAX_CACHE_ENTRIES = 260;
 const NOT_FOUND_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const LRCLIB_BASE = 'https://lrclib.net/api';
-const CLIENT_HEADER = 'UA-Music/2.0 (https://github.com/UmerAzmi/ua-music-2.0)';
+const CLIENT_HEADER = 'UA-Music/3.0 (https://github.com/UmerAzmi/ua-music)';
 
 function readCache(): CacheMap {
   try {
@@ -62,7 +76,7 @@ function songCacheKey(song: Song): string {
 
 /**
  * Clean noisy tags like "(feat. Drake)", "ft. Rihanna", "(Official Video)", or "[320]"
- * so fallback LRCLIB searches match far more songs.
+ * so LRCLIB searches match far more songs cleanly.
  */
 function cleanQueryText(raw: string): string {
   return raw
@@ -77,6 +91,14 @@ function primaryArtist(artist?: string): string {
   if (!artist) return '';
   const cleaned = cleanQueryText(artist);
   return cleaned.split(/\s*(?:,|&|\/|\bx\b|\bwith\b)\s*/i)[0]?.trim() || cleaned;
+}
+
+function normalizeText(raw?: string): string {
+  return (raw || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /**
@@ -110,43 +132,135 @@ export function parseLrc(lrc: string): LyricLine[] {
   return lines.sort((a, b) => a.time - b.time);
 }
 
-function buildResultFromTrack(track: LrclibTrack): LyricsResult | null {
+function candidateFromTrack(track: LrclibTrack): LyricCandidate | null {
+  const label = [track.albumName || track.trackName || 'Match', track.duration ? `${Math.round(track.duration)}s` : '']
+    .filter(Boolean)
+    .join(' · ');
+
   if (track.syncedLyrics && track.syncedLyrics.trim()) {
     const parsed = parseLrc(track.syncedLyrics);
     if (parsed.length > 0) {
       return {
+        id: track.id,
+        label,
         source: 'lrclib-synced',
         synced: parsed,
         plain: track.plainLyrics?.trim() || null,
-        fetchedAt: Date.now(),
+        duration: track.duration,
       };
     }
   }
   if (track.plainLyrics && track.plainLyrics.trim()) {
     return {
+      id: track.id,
+      label,
       source: 'lrclib-plain',
       synced: null,
       plain: track.plainLyrics.trim(),
-      fetchedAt: Date.now(),
+      duration: track.duration,
     };
   }
   return null;
 }
 
-function pickBestSearchMatch(results: LrclibTrack[], duration?: number): LrclibTrack | null {
-  if (!Array.isArray(results) || results.length === 0) return null;
+/**
+ * Fingerprint the first ~6 non-empty lyric lines so identical lyrics uploaded under
+ * different album editions cluster together and outvote rare poisoned uploads.
+ */
+function lyricFingerprint(cand: LyricCandidate): string {
+  const lines = cand.synced
+    ? cand.synced.map((l) => l.text)
+    : (cand.plain || '').split(/\r?\n/);
+  const sample = lines
+    .map((l) => normalizeText(l))
+    .filter((l) => l.length > 2)
+    .slice(0, 6)
+    .join(' ');
+  return sample.slice(0, 220);
+}
 
-  const synced = results.filter((r) => Boolean(r.syncedLyrics && r.syncedLyrics.trim()));
-  const pool = synced.length > 0 ? synced : results.filter((r) => Boolean(r.plainLyrics && r.plainLyrics.trim()));
-  if (!pool.length) return null;
+const VARIANT_WORDS = ['remix', 'acoustic', 'live', 'instrumental', 'slowed', 'reverb', 'sped up', 'karaoke', 'cover'];
 
-  if (!duration || duration <= 0) return pool[0];
+function rankCandidates(
+  results: LrclibTrack[],
+  song: Song
+): LyricCandidate[] {
+  if (!Array.isArray(results) || results.length === 0) return [];
 
-  return [...pool].sort((a, b) => {
-    const diffA = Math.abs((a.duration || duration) - duration);
-    const diffB = Math.abs((b.duration || duration) - duration);
-    return diffA - diffB;
-  })[0];
+  const targetTitle = normalizeText(cleanQueryText(song.title || ''));
+  const targetRawTitle = normalizeText(song.title || '');
+  const targetArtist = normalizeText(primaryArtist(song.artist || ''));
+  const targetDur = Math.round(song.duration || 0);
+
+  const clusters = new Map<
+    string,
+    {
+      votes: number;
+      bestCand: LyricCandidate;
+      bestTrack: LrclibTrack;
+      bestInnerScore: number;
+    }
+  >();
+
+  for (const track of results) {
+    if (track.instrumental) continue;
+    const cand = candidateFromTrack(track);
+    if (!cand) continue;
+    const fp = lyricFingerprint(cand);
+    if (!fp) continue;
+
+    const cTitle = normalizeText(cleanQueryText(track.trackName || ''));
+    const cRawTitle = normalizeText(track.trackName || '');
+    const cArtist = normalizeText(track.artistName || '');
+
+    let innerScore = 0;
+    if (cand.source === 'lrclib-synced') innerScore += 30;
+    if (targetDur > 0 && track.duration) {
+      const diff = Math.abs(track.duration - targetDur);
+      if (diff <= 3) innerScore += 35;
+      else if (diff <= 8) innerScore += 24;
+      else if (diff <= 15) innerScore += 10;
+      else innerScore -= Math.min(40, diff * 0.8);
+    }
+    if (targetArtist && cArtist) {
+      if (cArtist === targetArtist) innerScore += 25;
+      else if (cArtist.includes(targetArtist) || targetArtist.includes(cArtist)) innerScore += 14;
+      else innerScore -= 20;
+    }
+    if (targetTitle && cTitle) {
+      if (cTitle === targetTitle) innerScore += 22;
+      else if (cTitle.includes(targetTitle) || targetTitle.includes(cTitle)) innerScore += 10;
+      else innerScore -= 25;
+    }
+    for (const w of VARIANT_WORDS) {
+      const songHas = targetRawTitle.includes(w);
+      const trackHas = cRawTitle.includes(w);
+      if (songHas && trackHas) innerScore += 18;
+      else if (!songHas && trackHas) innerScore -= 28;
+    }
+
+    const existing = clusters.get(fp);
+    if (!existing) {
+      clusters.set(fp, { votes: 1, bestCand: cand, bestTrack: track, bestInnerScore: innerScore });
+    } else {
+      existing.votes += 1;
+      if (innerScore > existing.bestInnerScore) {
+        existing.bestCand = cand;
+        existing.bestTrack = track;
+        existing.bestInnerScore = innerScore;
+      }
+    }
+  }
+
+  // Consensus score: strongly rewards lyrics shared by multiple LRCLIB editions
+  // (e.g. Pray - Sam Smith: 9 editions agree vs 1 poisoned upload under album "Pray")
+  const ranked = [...clusters.values()].sort((a, b) => {
+    const scoreA = a.bestInnerScore + Math.min(a.votes, 8) * 14;
+    const scoreB = b.bestInnerScore + Math.min(b.votes, 8) * 14;
+    return scoreB - scoreA;
+  });
+
+  return ranked.slice(0, 4).map((r) => r.bestCand);
 }
 
 async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T | null> {
@@ -179,9 +293,28 @@ export function getCachedLyrics(song: Song): LyricsResult | null {
   return entry;
 }
 
+export function saveSelectedLyricsAlternate(song: Song, result: LyricsResult, altIdx: number): LyricsResult {
+  const alts = result.alternates || [];
+  const chosen = alts[altIdx];
+  if (!chosen) return result;
+  const updated: LyricsResult = {
+    source: chosen.source,
+    synced: chosen.synced,
+    plain: chosen.plain,
+    fetchedAt: Date.now(),
+    alternates: alts,
+    activeAltIdx: altIdx,
+  };
+  const cache = readCache();
+  cache[songCacheKey(song)] = updated;
+  writeCache(cache);
+  return updated;
+}
+
 /**
- * Always queries LRCLIB first so even tracks with embedded plain lyrics can get
- * time-synced lyrics. Falls back to LRCLIB plain lyrics, then embedded song.lyrics.
+ * Uses consensus ranking across LRCLIB search results so a single bad/mis-tagged
+ * upload can't override the true lyrics. Keeps up to 4 unique alternates in cache
+ * for instant 1-tap switching if a track has multiple versions (e.g. Remix vs Original).
  */
 export async function fetchLyricsForSong(
   song: Song,
@@ -199,71 +332,54 @@ export async function fetchLyricsForSong(
   const cleanArtist = primaryArtist(rawArtist) || rawArtist;
   const dur = Math.round(song.duration || 0);
 
-  // 1) Exact metadata lookup
-  if (rawTitle && rawArtist) {
-    const params = new URLSearchParams({
-      track_name: rawTitle,
-      artist_name: rawArtist,
-    });
-    if (song.album) params.set('album_name', song.album);
-    if (dur > 0) params.set('duration', String(dur));
+  let pool: LrclibTrack[] = [];
 
-    const exact = await fetchJson<LrclibTrack>(`${LRCLIB_BASE}/get?${params.toString()}`, options?.signal);
-    if (exact) {
-      const parsed = buildResultFromTrack(exact);
-      if (parsed && parsed.source === 'lrclib-synced') {
-        const cache = readCache();
-        cache[key] = parsed;
-        writeCache(cache);
-        return parsed;
-      }
-      // Hold onto plain result while checking search for a synced version
-      if (parsed && parsed.source === 'lrclib-plain') {
-        const searchParams = new URLSearchParams({
-          track_name: cleanTitle,
-          artist_name: cleanArtist,
-        });
-        const list = await fetchJson<LrclibTrack[]>(`${LRCLIB_BASE}/search?${searchParams.toString()}`, options?.signal);
-        const best = list ? pickBestSearchMatch(list, dur) : null;
-        const bestParsed = best ? buildResultFromTrack(best) : null;
-        const chosen = bestParsed?.source === 'lrclib-synced' ? bestParsed : parsed;
-        const cache = readCache();
-        cache[key] = chosen;
-        writeCache(cache);
-        return chosen;
-      }
-    }
-  }
-
-  // 2) Cleaned artist + title search
+  // 1) Primary structured search (1 fast request + enables consensus voting across editions!)
   if (cleanTitle) {
     const searchParams = new URLSearchParams({ track_name: cleanTitle });
     if (cleanArtist) searchParams.set('artist_name', cleanArtist);
-
     const list = await fetchJson<LrclibTrack[]>(`${LRCLIB_BASE}/search?${searchParams.toString()}`, options?.signal);
-    const best = list ? pickBestSearchMatch(list, dur) : null;
-    const parsed = best ? buildResultFromTrack(best) : null;
-    if (parsed) {
-      const cache = readCache();
-      cache[key] = parsed;
-      writeCache(cache);
-      return parsed;
+    if (Array.isArray(list) && list.length > 0) {
+      pool = list;
     }
+  }
 
-    // 3) Broad q= fallback (catches mis-tagged feat/remix/Hindi transliterations)
+  // 2) Broad q= fallback (catches mis-tagged feat/remix/Hindi transliterations)
+  if (pool.length === 0 && cleanTitle) {
     const q = `${cleanTitle} ${cleanArtist}`.trim();
     const broadList = await fetchJson<LrclibTrack[]>(
       `${LRCLIB_BASE}/search?q=${encodeURIComponent(q)}`,
       options?.signal
     );
-    const broadBest = broadList ? pickBestSearchMatch(broadList, dur) : null;
-    const broadParsed = broadBest ? buildResultFromTrack(broadBest) : null;
-    if (broadParsed) {
-      const cache = readCache();
-      cache[key] = broadParsed;
-      writeCache(cache);
-      return broadParsed;
+    if (Array.isArray(broadList) && broadList.length > 0) {
+      pool = broadList;
     }
+  }
+
+  // 3) Exact /get fallback only when search returned nothing
+  if (pool.length === 0 && rawTitle && rawArtist) {
+    const params = new URLSearchParams({ track_name: rawTitle, artist_name: rawArtist });
+    if (song.album) params.set('album_name', song.album);
+    if (dur > 0) params.set('duration', String(dur));
+    const exact = await fetchJson<LrclibTrack>(`${LRCLIB_BASE}/get?${params.toString()}`, options?.signal);
+    if (exact) pool = [exact];
+  }
+
+  const ranked = rankCandidates(pool, song);
+  if (ranked.length > 0) {
+    const top = ranked[0];
+    const result: LyricsResult = {
+      source: top.source,
+      synced: top.synced,
+      plain: top.plain,
+      fetchedAt: Date.now(),
+      alternates: ranked.length > 1 ? ranked : undefined,
+      activeAltIdx: 0,
+    };
+    const cache = readCache();
+    cache[key] = result;
+    writeCache(cache);
+    return result;
   }
 
   // 4) Last resort fallback to embedded plain lyrics only when LRCLIB had nothing

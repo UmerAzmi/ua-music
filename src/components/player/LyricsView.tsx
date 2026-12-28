@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import type { Song } from '../../types/music';
-import { fetchLyricsForSong, getCachedLyrics, type LyricsResult } from '../../lib/lyrics';
+import {
+  fetchLyricsForSong,
+  getCachedLyrics,
+  saveSelectedLyricsAlternate,
+  type LyricsResult,
+} from '../../lib/lyrics';
 import { cn } from '../../lib/utils';
 
 interface LyricsViewProps {
@@ -125,6 +130,16 @@ export function LyricsView({
     onSeekPct(Math.max(0, Math.min(100, (time / effective) * 100)));
   }
 
+  function handleSwitchAlternate() {
+    if (!song || !result?.alternates || result.alternates.length < 2) return;
+    const nextIdx = ((result.activeAltIdx || 0) + 1) % result.alternates.length;
+    setResult(saveSelectedLyricsAlternate(song, result, nextIdx));
+    scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  const altCount = result?.alternates?.length || 0;
+  const activeAltNum = (result?.activeAltIdx || 0) + 1;
+
   if (!song) {
     return (
       <div className="flex h-full items-center justify-center py-12 text-center text-sm text-[var(--text-subtle)]">
@@ -191,9 +206,22 @@ export function LyricsView({
             <span>Synced</span>
           </button>
 
-          <span className="font-mono-code text-[9.5px] tracking-[0.1em] text-[var(--text-subtle)] uppercase">
-            {syncEnabled ? 'Tap line to seek' : 'Static view'}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono-code text-[9.5px] tracking-[0.1em] text-[var(--text-subtle)] uppercase">
+              {syncEnabled ? 'Tap line to seek' : 'Static view'}
+            </span>
+            {altCount > 1 && (
+              <button
+                type="button"
+                onClick={handleSwitchAlternate}
+                title="Wrong lyrics? Switch to another version"
+                className="font-mono-code inline-flex items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--surface-2)]/65 px-2 py-0.5 text-[9px] font-semibold tracking-[0.08em] text-[var(--text-muted)] uppercase transition-colors hover:border-[var(--accent-border)] hover:text-[var(--text)]"
+              >
+                <RefreshCw className="h-2.5 w-2.5" aria-hidden="true" />
+                <span>{activeAltNum}/{altCount}</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <div
@@ -225,10 +253,10 @@ export function LyricsView({
                   <p
                     key={`${i}-${line.time}`}
                     className={cn(
-                      'px-1.5 text-left font-medium text-[var(--text)] opacity-88',
+                      'px-1.5 font-medium text-[var(--text)] opacity-88',
                       immersive
-                        ? 'py-1 text-[16px] leading-relaxed min-[850px]:text-[18px]'
-                        : 'py-0.5 text-[14px] leading-relaxed'
+                        ? 'py-1 text-[16px] leading-relaxed max-[849px]:text-center min-[850px]:text-left min-[850px]:text-[18px]'
+                        : 'py-0.5 text-left text-[14px] leading-relaxed'
                     )}
                   >
                     {line.text}
@@ -245,7 +273,10 @@ export function LyricsView({
                   type="button"
                   onClick={() => handleLineClick(line.time)}
                   className={cn(
-                    'w-full origin-left rounded-xl px-1.5 text-left transition-all duration-300 hover:bg-[var(--surface-hover)]/35 hover:opacity-100',
+                    'w-full rounded-xl px-1.5 transition-all duration-300 hover:bg-[var(--surface-hover)]/35 hover:opacity-100',
+                    immersive
+                      ? 'max-[849px]:origin-center max-[849px]:text-center min-[850px]:origin-left min-[850px]:text-left'
+                      : 'origin-left text-left',
                     immersive
                       ? isActive
                         ? 'scale-[1.03] py-1.5 text-[20px] font-extrabold leading-snug min-[850px]:text-[24px]'
@@ -313,7 +344,9 @@ export function LyricsView({
           <p
             className={cn(
               'whitespace-pre-wrap px-1 text-[var(--text)] opacity-90',
-              immersive ? 'text-[16px] leading-relaxed min-[850px]:text-[17.5px]' : 'text-sm leading-loose'
+              immersive
+                ? 'text-[16px] leading-relaxed max-[849px]:text-center min-[850px]:text-left min-[850px]:text-[17.5px]'
+                : 'text-sm leading-loose'
             )}
           >
             {result.plain}

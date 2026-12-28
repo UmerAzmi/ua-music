@@ -24,3 +24,17 @@ export function getGreeting(): string {
   if (hr < 18) return 'Good afternoon';
   return 'Good evening';
 }
+
+/**
+ * Unbiased Fisher-Yates shuffle returning a new array.
+ */
+export function shuffleArray<T>(input: readonly T[]): T[] {
+  const out = [...input];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = out[i];
+    out[i] = out[j];
+    out[j] = tmp;
+  }
+  return out;
+}

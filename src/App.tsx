@@ -40,7 +40,36 @@ import { ContextMenu } from './components/ui/ContextMenu';
 import { Modal } from './components/ui/Modal';
 import { ToastRegion } from './components/ui/ToastRegion';
 import { AlphaFastScroller } from './components/ui/AlphaFastScroller';
-import { fmtTime } from './lib/utils';
+import { fmtTime, shuffleArray } from './lib/utils';
+
+interface NavState {
+  view: ViewMode;
+  album: string | null;
+  artist: string | null;
+  playlistId: string | null;
+  npOpen: boolean;
+  drawer: DrawerMode;
+}
+
+const ROOT_NAV: NavState = {
+  view: 'home',
+  album: null,
+  artist: null,
+  playlistId: null,
+  npOpen: false,
+  drawer: null,
+};
+
+function navEquals(a: NavState, b: NavState): boolean {
+  return (
+    a.view === b.view &&
+    a.album === b.album &&
+    a.artist === b.artist &&
+    a.playlistId === b.playlistId &&
+    a.npOpen === b.npOpen &&
+    a.drawer === b.drawer
+  );
+}
 
 export function App() {
   const { theme, toggleTheme } = useTheme();
@@ -126,6 +155,115 @@ export function App() {
 
   const mainScrollRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const historyDepthRef = useRef(0);
+  const historyAnchoredRef = useRef(false);
+  const navRef = useRef<NavState>(ROOT_NAV);
+  navRef.current = {
+    view,
+    album: currentAlbum,
+    artist: currentArtist,
+    playlistId: activePlaylistId,
+    npOpen,
+    drawer: activeDrawer,
+  };
+
+  // Anchor root History entry once unlocked so Android/PC Back unwinds in-app views instead of exiting immediately
+  useEffect(() => {
+    if (!unlocked || historyAnchoredRef.current) return;
+    historyAnchoredRef.current = true;
+    historyDepthRef.current = 0;
+    window.history.replaceState({ uaNav: ROOT_NAV }, '');
+  }, [unlocked]);
+
+  useEffect(() => {
+    if (!unlocked) return;
+    const onPopState = (e: PopStateEvent) => {
+      const incoming = (e.state?.uaNav as NavState | undefined) || ROOT_NAV;
+      const prev = navRef.current;
+      historyDepthRef.current = Math.max(0, historyDepthRef.current - 1);
+
+      setCtxState({ song: null, position: null });
+      setMobileMenuOpen(false);
+      setModalConfig((m) => (m.open ? { ...m, open: false } : m));
+
+      setView(incoming.view);
+      setCurrentAlbum(incoming.album);
+      setCurrentArtist(incoming.artist);
+      setActivePlaylistId(incoming.playlistId);
+      setNpOpen(incoming.npOpen);
+      setActiveDrawer(incoming.drawer);
+      if (incoming.view !== 'library') {
+        setSearch('');
+        setDebouncedSearch('');
+      }
+      if (
+        prev.view !== incoming.view ||
+        prev.album !== incoming.album ||
+        prev.artist !== incoming.artist ||
+        prev.playlistId !== incoming.playlistId
+      ) {
+        setScrollWarmth(0);
+        mainScrollRef.current?.scrollTo({ top: 0 });
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [unlocked]);
+
+  const applyNav = useCallback((patch: Partial<NavState>, mode: 'push' | 'replace' = 'push') => {
+    const prev = navRef.current;
+    const next: NavState = { ...prev, ...patch };
+    if (navEquals(prev, next)) return;
+
+    navRef.current = next;
+    setView(next.view);
+    setCurrentAlbum(next.album);
+    setCurrentArtist(next.artist);
+    setActivePlaylistId(next.playlistId);
+    setNpOpen(next.npOpen);
+    setActiveDrawer(next.drawer);
+
+    if (mode === 'push') {
+      historyDepthRef.current += 1;
+      window.history.pushState({ uaNav: next }, '');
+    } else {
+      window.history.replaceState({ uaNav: next }, '');
+    }
+  }, []);
+
+  const openNowPlaying = useCallback(() => {
+    applyNav({ npOpen: true }, 'push');
+  }, [applyNav]);
+
+  const closeNowPlaying = useCallback(() => {
+    if (!navRef.current.npOpen) return;
+    if (historyDepthRef.current > 0) {
+      window.history.back();
+    } else {
+      applyNav({ npOpen: false }, 'replace');
+    }
+  }, [applyNav]);
+
+  const toggleDrawer = useCallback(
+    (d: DrawerMode) => {
+      const nextDrawer = navRef.current.drawer === d ? null : d;
+      if (nextDrawer === null && navRef.current.drawer !== null && historyDepthRef.current > 0) {
+        window.history.back();
+      } else {
+        applyNav({ drawer: nextDrawer }, 'push');
+      }
+    },
+    [applyNav]
+  );
+
+  const closeDrawer = useCallback(() => {
+    if (navRef.current.drawer === null) return;
+    if (historyDepthRef.current > 0) {
+      window.history.back();
+    } else {
+      applyNav({ drawer: null }, 'replace');
+    }
+  }, [applyNav]);
 
   const player = useAudioPlayer(allSongs, showToast);
 
@@ -147,12 +285,11 @@ export function App() {
       const clean = search.trim().toLowerCase();
       setDebouncedSearch(clean);
       if (clean && !['library', 'album-detail', 'artist-detail'].includes(view)) {
-        setView('library');
-        setActivePlaylistId(null);
+        applyNav({ view: 'library', playlistId: null, npOpen: false, drawer: null }, 'push');
       }
     }, 160);
     return () => clearTimeout(t);
-  }, [search, view]);
+  }, [search, view, applyNav]);
 
   // Initial Vault / Library Load
   useEffect(() => {
@@ -213,6 +350,8 @@ export function App() {
   function handleLockVault() {
     clearRememberedVaultKey();
     player.stopAndReset();
+    historyAnchoredRef.current = false;
+    historyDepthRef.current = 0;
     setAllSongs([]);
     setUnlocked(false);
     setMobileMenuOpen(false);
@@ -356,34 +495,63 @@ export function App() {
     return [];
   }, [view, albums, artists, displayedSongs, sortKey]);
 
-  const handleSelectView = useCallback((nextView: ViewMode) => {
-    setView(nextView);
-    setActivePlaylistId(null);
-    if (nextView !== 'library') {
-      setSearch('');
-      setDebouncedSearch('');
-    }
-    setScrollWarmth(0);
-    mainScrollRef.current?.scrollTo({ top: 0 });
-  }, []);
+  const handleSelectView = useCallback(
+    (nextView: ViewMode) => {
+      if (nextView !== 'library') {
+        setSearch('');
+        setDebouncedSearch('');
+      }
+      applyNav(
+        { view: nextView, playlistId: null, npOpen: false, drawer: null },
+        nextView === 'home' && historyDepthRef.current === 0 ? 'replace' : 'push'
+      );
+      setScrollWarmth(0);
+      mainScrollRef.current?.scrollTo({ top: 0 });
+    },
+    [applyNav]
+  );
 
-  const handleOpenAlbum = useCallback((name?: string) => {
-    if (!name) return;
-    setCurrentAlbum(name);
-    setActivePlaylistId(null);
-    setView('album-detail');
-    setScrollWarmth(0);
-    mainScrollRef.current?.scrollTo({ top: 0 });
-  }, []);
+  const handleSelectPlaylist = useCallback(
+    (id: string) => {
+      applyNav({ view: 'playlist', playlistId: id, npOpen: false, drawer: null }, 'push');
+      setScrollWarmth(0);
+      mainScrollRef.current?.scrollTo({ top: 0 });
+    },
+    [applyNav]
+  );
 
-  const handleOpenArtist = useCallback((name?: string) => {
-    if (!name) return;
-    setCurrentArtist(name);
-    setActivePlaylistId(null);
-    setView('artist-detail');
-    setScrollWarmth(0);
-    mainScrollRef.current?.scrollTo({ top: 0 });
-  }, []);
+  const handleBackFromDetail = useCallback(
+    (fallbackView: ViewMode) => {
+      if (historyDepthRef.current > 0) {
+        window.history.back();
+      } else {
+        handleSelectView(fallbackView);
+      }
+    },
+    [handleSelectView]
+  );
+
+  const handleOpenAlbum = useCallback(
+    (name?: string) => {
+      if (!name) return;
+      const mode = navRef.current.npOpen || navRef.current.drawer ? 'replace' : 'push';
+      applyNav({ view: 'album-detail', album: name, playlistId: null, npOpen: false, drawer: null }, mode);
+      setScrollWarmth(0);
+      mainScrollRef.current?.scrollTo({ top: 0 });
+    },
+    [applyNav]
+  );
+
+  const handleOpenArtist = useCallback(
+    (name?: string) => {
+      if (!name) return;
+      const mode = navRef.current.npOpen || navRef.current.drawer ? 'replace' : 'push';
+      applyNav({ view: 'artist-detail', artist: name, playlistId: null, npOpen: false, drawer: null }, mode);
+      setScrollWarmth(0);
+      mainScrollRef.current?.scrollTo({ top: 0 });
+    },
+    [applyNav]
+  );
 
   const handlePlayAlbum = useCallback(
     (name: string) => {
@@ -419,7 +587,8 @@ export function App() {
       const target = genre.trim().toLowerCase();
       const list = allSongs.filter((s) => (s.genre || '').trim().toLowerCase() === target);
       if (!list.length) return;
-      const shuffled = [...list].sort(() => Math.random() - 0.5);
+      const shuffled = shuffleArray(list);
+      player.setShuffleState(true);
       player.playSong(
         shuffled[0],
         shuffled.map((s) => s.id)
@@ -442,7 +611,8 @@ export function App() {
     (queueList?: string[]) => {
       const src = queueList && queueList.length ? queueList : allSongs.map((s) => s.id);
       if (!src.length) return;
-      const shuffled = [...src].sort(() => Math.random() - 0.5);
+      const shuffled = shuffleArray(src);
+      player.setShuffleState(true);
       const first = player.getSongById(shuffled[0]);
       if (first) player.playSong(first, shuffled);
       showToast('Shuffle playback started');
@@ -459,13 +629,12 @@ export function App() {
       onConfirm: (name) => {
         const pl = player.createPlaylist(name);
         if (pl) {
-          setActivePlaylistId(pl.id);
-          setView('playlist');
+          handleSelectPlaylist(pl.id);
         }
         setModalConfig((m) => ({ ...m, open: false }));
       },
     });
-  }, [player]);
+  }, [player, handleSelectPlaylist]);
 
   const handleAddToPlaylist = useCallback(
     (songId: string) => {
@@ -513,10 +682,13 @@ export function App() {
           return;
         }
         if (npOpen) {
-          setNpOpen(false);
+          closeNowPlaying();
           return;
         }
-        setActiveDrawer(null);
+        if (activeDrawer) {
+          closeDrawer();
+          return;
+        }
         setCtxState({ song: null, position: null });
         setMobileMenuOpen(false);
         return;
@@ -552,14 +724,14 @@ export function App() {
       } else if (e.key === 'm' || e.key === 'M') {
         player.toggleMute();
       } else if (e.key === 'q' || e.key === 'Q') {
-        setActiveDrawer((d) => (d === 'queue' ? null : 'queue'));
+        toggleDrawer('queue');
       } else if ((e.key === 'l' || e.key === 'L') && player.current) {
         player.toggleLike(player.current.id);
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [unlocked, modalConfig.open, npOpen, player]);
+  }, [unlocked, modalConfig.open, npOpen, activeDrawer, closeNowPlaying, closeDrawer, toggleDrawer, player]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -606,12 +778,7 @@ export function App() {
               theme={theme}
               onToggleTheme={toggleTheme}
               onSelectView={handleSelectView}
-              onSelectPlaylist={(id) => {
-                setActivePlaylistId(id);
-                setView('playlist');
-                setScrollWarmth(0);
-                mainScrollRef.current?.scrollTo({ top: 0 });
-              }}
+              onSelectPlaylist={handleSelectPlaylist}
               onNewPlaylist={openNewPlaylistModal}
               onLockVault={handleLockVault}
               onShuffleAll={() => handleShuffleAll()}
@@ -662,7 +829,7 @@ export function App() {
                           onGoAlbum={handleOpenAlbum}
                           onPlayGenre={handlePlayGenre}
                           onSwitchView={handleSelectView}
-                          onOpenNowPlaying={() => setNpOpen(true)}
+                          onOpenNowPlaying={openNowPlaying}
                         />
                       )}
 
@@ -691,7 +858,7 @@ export function App() {
                           currentSong={player.current}
                           playing={player.playing}
                           likedIds={player.likedIds}
-                          onBack={handleSelectView}
+                          onBack={handleBackFromDetail}
                           onPlaySong={player.playSong}
                           onPlayAll={handlePlayAll}
                           onShuffleAll={handleShuffleAll}
@@ -741,12 +908,7 @@ export function App() {
               hasVault={Boolean(vaultFile)}
               onClose={() => setMobileMenuOpen(false)}
               onSelectView={handleSelectView}
-              onSelectPlaylist={(id) => {
-                setActivePlaylistId(id);
-                setView('playlist');
-                setScrollWarmth(0);
-                mainScrollRef.current?.scrollTo({ top: 0 });
-              }}
+              onSelectPlaylist={handleSelectPlaylist}
               onNewPlaylist={openNewPlaylistModal}
               onLockVault={handleLockVault}
             />
@@ -773,8 +935,8 @@ export function App() {
               onVolumeChange={player.setVolume}
               onToggleMute={player.toggleMute}
               onToggleLike={player.toggleLike}
-              onToggleDrawer={(d) => setActiveDrawer((prev) => (prev === d ? null : d))}
-              onOpenNowPlaying={() => setNpOpen(true)}
+              onToggleDrawer={toggleDrawer}
+              onOpenNowPlaying={openNowPlaying}
               onGoArtist={handleOpenArtist}
             />
 
@@ -798,7 +960,7 @@ export function App() {
                   queue={player.queue}
                   queuePos={player.queuePos}
                   getSongById={player.getSongById}
-                  onClose={() => setNpOpen(false)}
+                  onClose={closeNowPlaying}
                   onTogglePlay={player.togglePlay}
                   onPrev={player.prevSong}
                   onNext={player.nextSong}
@@ -826,7 +988,7 @@ export function App() {
                   queue={player.queue}
                   queuePos={player.queuePos}
                   getSongById={player.getSongById}
-                  onClose={() => setActiveDrawer(null)}
+                  onClose={closeDrawer}
                   onSeekPct={player.seekToPct}
                   onJumpQueue={player.jumpToQueueIndex}
                   onRemoveQueue={player.removeFromQueue}

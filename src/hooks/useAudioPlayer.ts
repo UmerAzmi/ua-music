@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Playlist, RepeatMode, Song } from '../types/music';
+import { shuffleArray } from '../lib/utils';
 
 const STORAGE_KEYS = {
   liked: 'liked',
@@ -71,6 +72,7 @@ export function useAudioPlayer(
   const audioRef = useRef<HTMLAudioElement | null>(null);
   // Refs keep background audio DOM & MediaSession handlers rock-solid without ever re-binding on song change
   const queueRef = useRef<string[]>([]);
+  const originalQueueRef = useRef<string[]>([]);
   const queuePosRef = useRef<number>(-1);
   const currentRef = useRef<Song | null>(null);
   const shuffleRef = useRef(false);
@@ -186,15 +188,25 @@ export function useAudioPlayer(
       });
 
       if (queueList && queueList.length > 0) {
-        const nextQueue = [...queueList];
-        const nextIdx =
-          typeof explicitQueuePos === 'number' && explicitQueuePos >= 0
-            ? explicitQueuePos
-            : nextQueue.indexOf(song.id);
-        queueRef.current = nextQueue;
-        queuePosRef.current = nextIdx;
-        setQueue(nextQueue);
-        setQueuePos(nextIdx);
+        const unshuffled = [...queueList];
+        originalQueueRef.current = unshuffled;
+        if (shuffleRef.current && unshuffled.length > 1) {
+          const rest = shuffleArray(unshuffled.filter((id) => id !== song.id));
+          const nextQueue = [song.id, ...rest];
+          queueRef.current = nextQueue;
+          queuePosRef.current = 0;
+          setQueue(nextQueue);
+          setQueuePos(0);
+        } else {
+          const nextIdx =
+            typeof explicitQueuePos === 'number' && explicitQueuePos >= 0
+              ? explicitQueuePos
+              : unshuffled.indexOf(song.id);
+          queueRef.current = unshuffled;
+          queuePosRef.current = nextIdx;
+          setQueue(unshuffled);
+          setQueuePos(nextIdx);
+        }
       } else if (typeof explicitQueuePos === 'number' && explicitQueuePos >= 0) {
         queuePosRef.current = explicitQueuePos;
         setQueuePos(explicitQueuePos);
@@ -205,6 +217,7 @@ export function useAudioPlayer(
           setQueuePos(existingIdx);
         } else {
           const single = [song.id];
+          originalQueueRef.current = single;
           queueRef.current = single;
           queuePosRef.current = 0;
           setQueue(single);
@@ -278,22 +291,14 @@ export function useAudioPlayer(
       return;
     }
 
+    // Because `queue` itself stores the true shuffled order when shuffle is ON,
+    // advancing sequentially keeps QueueWheel, QueueStrip, and Up Next 100% accurate!
     let nextPos = -1;
-    if (shuffleRef.current) {
-      if (q.length === 1) {
-        nextPos = 0;
-      } else {
-        let candidate = Math.floor(Math.random() * q.length);
-        if (candidate === pos) candidate = (candidate + 1) % q.length;
-        nextPos = candidate;
-      }
-    } else {
-      const candidate = pos + 1;
-      if (candidate < q.length) {
-        nextPos = candidate;
-      } else if (repeatRef.current === 'all') {
-        nextPos = 0;
-      }
+    const candidate = pos + 1;
+    if (candidate < q.length) {
+      nextPos = candidate;
+    } else if (repeatRef.current === 'all') {
+      nextPos = 0;
     }
 
     if (nextPos === -1) {
@@ -374,13 +379,45 @@ export function useAudioPlayer(
   }, [volume]);
 
   const toggleShuffle = useCallback(() => {
-    setShuffle((prev) => {
-      const next = !prev;
-      shuffleRef.current = next;
-      showToast(next ? 'Shuffle enabled' : 'Shuffle disabled');
-      return next;
-    });
+    const next = !shuffleRef.current;
+    shuffleRef.current = next;
+    setShuffle(next);
+
+    const activeQueue = queueRef.current;
+    const currentId = currentRef.current?.id;
+
+    if (activeQueue.length > 1) {
+      if (next) {
+        // Save the original order, then build a real Fisher-Yates shuffled queue with current song pinned at index 0
+        originalQueueRef.current = [...activeQueue];
+        const rest = shuffleArray(
+          currentId ? activeQueue.filter((id) => id !== currentId) : activeQueue
+        );
+        const shuffled = currentId ? [currentId, ...rest] : rest;
+        const nextPos = currentId ? 0 : Math.max(0, queuePosRef.current);
+        queueRef.current = shuffled;
+        queuePosRef.current = nextPos;
+        setQueue(shuffled);
+        setQueuePos(nextPos);
+      } else if (originalQueueRef.current.length > 0) {
+        // Restore the unshuffled order and keep the currently playing song anchored at its original position
+        const restored = [...originalQueueRef.current];
+        const restoredIdx = currentId ? restored.indexOf(currentId) : 0;
+        const safeIdx = restoredIdx >= 0 ? restoredIdx : 0;
+        queueRef.current = restored;
+        queuePosRef.current = safeIdx;
+        setQueue(restored);
+        setQueuePos(safeIdx);
+      }
+    }
+
+    showToast(next ? 'Shuffle enabled' : 'Shuffle disabled');
   }, [showToast]);
+
+  const setShuffleState = useCallback((enabled: boolean) => {
+    shuffleRef.current = enabled;
+    setShuffle(enabled);
+  }, []);
 
   const cycleRepeat = useCallback(() => {
     setRepeat((prev) => {
@@ -508,6 +545,7 @@ export function useAudioPlayer(
     }
     currentRef.current = null;
     queueRef.current = [];
+    originalQueueRef.current = [];
     queuePosRef.current = -1;
     setCurrent(null);
     setPlaying(false);
@@ -688,6 +726,7 @@ export function useAudioPlayer(
     setVolume,
     toggleMute,
     toggleShuffle,
+    setShuffleState,
     cycleRepeat,
     toggleLike,
     createPlaylist,

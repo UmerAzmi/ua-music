@@ -274,18 +274,18 @@ export function QueueWheel({
 }
 
 const STRIP_WIDTH = 540;
-const STRIP_HEIGHT = 132;
+const STRIP_HEIGHT = 118;
 const STRIP_CENTER_X = STRIP_WIDTH / 2;
-const STRIP_CENTER_Y = 46;
+const STRIP_CENTER_Y = 40;
 
 const STRIP_SLOTS: Record<number, SlotGeometry> = {
-  [-3]: { x: -202, y: 46, size: 30, opacity: 0.30, zIndex: 5 },
-  [-2]: { x: -150, y: 26, size: 38, opacity: 0.56, zIndex: 10 },
-  [-1]: { x: -84, y: 10, size: 50, opacity: 0.84, zIndex: 15 },
-  [0]: { x: 0, y: 0, size: 68, opacity: 1.0, zIndex: 25 },
-  [1]: { x: 84, y: 10, size: 50, opacity: 0.84, zIndex: 15 },
-  [2]: { x: 150, y: 26, size: 38, opacity: 0.56, zIndex: 10 },
-  [3]: { x: 202, y: 46, size: 30, opacity: 0.30, zIndex: 5 },
+  [-3]: { x: -208, y: 20, size: 30, opacity: 0.30, zIndex: 5 },
+  [-2]: { x: -154, y: 11, size: 38, opacity: 0.56, zIndex: 10 },
+  [-1]: { x: -86, y: 4, size: 48, opacity: 0.84, zIndex: 15 },
+  [0]: { x: 0, y: 0, size: 66, opacity: 1.0, zIndex: 25 },
+  [1]: { x: 86, y: 4, size: 48, opacity: 0.84, zIndex: 15 },
+  [2]: { x: 154, y: 11, size: 38, opacity: 0.56, zIndex: 10 },
+  [3]: { x: 208, y: 20, size: 30, opacity: 0.30, zIndex: 5 },
 };
 
 /**
@@ -340,11 +340,11 @@ export function QueueStrip({
       aria-label="Interactive queue wheel"
       onWheel={handleWheel}
       className={cn(
-        'relative flex h-[132px] w-[540px] max-w-full shrink-0 items-center justify-center select-none',
+        'relative flex h-[118px] w-[540px] max-w-full shrink-0 items-center justify-center select-none',
         className
       )}
     >
-      {/* Delicate curved orbital track guide arching across the bottom */}
+      {/* Subtle gentle orbital track guide arching across the bottom */}
       <svg
         aria-hidden="true"
         viewBox={`0 0 ${STRIP_WIDTH} ${STRIP_HEIGHT}`}
@@ -352,7 +352,7 @@ export function QueueStrip({
         fill="none"
       >
         <path
-          d="M 48 102 Q 270 -10 492 102"
+          d="M 48 64 Q 270 16 492 64"
           stroke="var(--border-strong)"
           strokeWidth="1"
           strokeDasharray="3 5"
@@ -361,7 +361,7 @@ export function QueueStrip({
         <circle
           cx={STRIP_CENTER_X}
           cy={STRIP_CENTER_Y}
-          r="41"
+          r="40"
           stroke="var(--cover-accent, var(--accent))"
           strokeWidth="1"
           opacity="0.22"
