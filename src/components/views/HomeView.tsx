@@ -300,7 +300,12 @@ export function HomeView({
                     style={{ background: 'var(--cover-accent, var(--accent))' }}
                   >
                     {heroSong.cover && (
-                      <img src={heroSong.cover} alt="" className="h-full w-full object-cover opacity-80" />
+                      <img
+                        src={heroSong.cover}
+                        alt=""
+                        decoding="async"
+                        className="h-full w-full object-cover opacity-80"
+                      />
                     )}
                   </div>
                 </motion.div>
@@ -325,6 +330,7 @@ export function HomeView({
                       <img
                         src={heroSong.cover}
                         alt={`${heroSong.title} cover`}
+                        fetchPriority="high"
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -363,7 +369,12 @@ export function HomeView({
                       )}
                     >
                       {song.cover ? (
-                        <img src={song.cover} alt="" className="h-full w-full object-cover" />
+                        <img
+                          src={song.cover}
+                          alt=""
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
                       ) : (
                         <Music2 className="h-4 w-4 text-[var(--text-subtle)]" />
                       )}
@@ -413,6 +424,7 @@ export function HomeView({
                         src={s.cover}
                         alt=""
                         loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
@@ -497,6 +509,7 @@ export function HomeView({
                         src={s.cover}
                         alt=""
                         loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
@@ -563,6 +576,7 @@ export function HomeView({
                         src={a.cover}
                         alt=""
                         loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (

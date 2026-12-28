@@ -113,6 +113,7 @@ export function PlayerDock({
                   <img
                     src={currentSong.cover}
                     alt=""
+                    decoding="async"
                     className={cn(
                       'h-full w-full object-cover transition-transform duration-500 group-hover:scale-105',
                       playing && 'scale-[1.03]'

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import type {
   AlbumItem,
@@ -26,9 +26,14 @@ import { TopNavBar } from './components/layout/TopNavBar';
 import { MobileDrawer } from './components/layout/MobileDrawer';
 import { MobileNav } from './components/layout/MobileNav';
 import { PlayerDock } from './components/player/PlayerDock';
-import { NowPlayingStage } from './components/player/NowPlayingStage';
-import { SideDrawers } from './components/player/SideDrawers';
 import { HomeView } from './components/views/HomeView';
+
+const NowPlayingStage = lazy(() =>
+  import('./components/player/NowPlayingStage').then((m) => ({ default: m.NowPlayingStage }))
+);
+const SideDrawers = lazy(() =>
+  import('./components/player/SideDrawers').then((m) => ({ default: m.SideDrawers }))
+);
 import { TrackListView } from './components/views/TrackListView';
 import { GridCatalogView } from './components/views/GridCatalogView';
 import { ContextMenu } from './components/ui/ContextMenu';
@@ -71,8 +76,18 @@ export function App() {
   // Overlay & Drawer State
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [npOpen, setNpOpen] = useState(false);
+  const [npMounted, setNpMounted] = useState(false);
   const [activeDrawer, setActiveDrawer] = useState<DrawerMode>(null);
+  const [drawerMounted, setDrawerMounted] = useState(false);
   const [scrollWarmth, setScrollWarmth] = useState(0);
+
+  useEffect(() => {
+    if (npOpen) setNpMounted(true);
+  }, [npOpen]);
+
+  useEffect(() => {
+    if (activeDrawer) setDrawerMounted(true);
+  }, [activeDrawer]);
 
   // Context Menu & Modal State
   const [ctxState, setCtxState] = useState<{
@@ -299,12 +314,12 @@ export function App() {
     view,
     allSongs,
     player.likedIds,
+    player.getSongById,
     activePlaylist,
     currentAlbum,
     currentArtist,
     debouncedSearch,
     sortKey,
-    player,
   ]);
 
   const fastScrollLabels = useMemo<string[]>(() => {
@@ -752,52 +767,60 @@ export function App() {
             {/* Mobile 5-Tab Bottom Nav */}
             <MobileNav activeView={view} onSelectView={handleSelectView} />
 
-            {/* Full-Screen Immersive Now Playing Stage */}
-            <NowPlayingStage
-              open={npOpen}
-              song={player.current}
-              playing={player.playing}
-              currentTime={player.currentTime}
-              duration={player.duration}
-              shuffle={player.shuffle}
-              repeat={player.repeat}
-              volume={player.volume}
-              muted={player.muted}
-              isLiked={Boolean(player.current && player.likedIds.has(player.current.id))}
-              queue={player.queue}
-              queuePos={player.queuePos}
-              getSongById={player.getSongById}
-              onClose={() => setNpOpen(false)}
-              onTogglePlay={player.togglePlay}
-              onPrev={player.prevSong}
-              onNext={player.nextSong}
-              onSeekPct={player.seekToPct}
-              onToggleShuffle={player.toggleShuffle}
-              onCycleRepeat={player.cycleRepeat}
-              onVolumeChange={player.setVolume}
-              onToggleMute={player.toggleMute}
-              onToggleLike={player.toggleLike}
-              onGoArtist={handleOpenArtist}
-              onGoAlbum={handleOpenAlbum}
-              onJumpQueue={player.jumpToQueueIndex}
-            />
+            {/* Full-Screen Immersive Now Playing Stage (lazy-loaded on first open, kept mounted for exit animation) */}
+            {npMounted && (
+              <Suspense fallback={null}>
+                <NowPlayingStage
+                  open={npOpen}
+                  song={player.current}
+                  playing={player.playing}
+                  currentTime={player.currentTime}
+                  duration={player.duration}
+                  shuffle={player.shuffle}
+                  repeat={player.repeat}
+                  volume={player.volume}
+                  muted={player.muted}
+                  isLiked={Boolean(player.current && player.likedIds.has(player.current.id))}
+                  queue={player.queue}
+                  queuePos={player.queuePos}
+                  getSongById={player.getSongById}
+                  onClose={() => setNpOpen(false)}
+                  onTogglePlay={player.togglePlay}
+                  onPrev={player.prevSong}
+                  onNext={player.nextSong}
+                  onSeekPct={player.seekToPct}
+                  onToggleShuffle={player.toggleShuffle}
+                  onCycleRepeat={player.cycleRepeat}
+                  onVolumeChange={player.setVolume}
+                  onToggleMute={player.toggleMute}
+                  onToggleLike={player.toggleLike}
+                  onGoArtist={handleOpenArtist}
+                  onGoAlbum={handleOpenAlbum}
+                  onJumpQueue={player.jumpToQueueIndex}
+                />
+              </Suspense>
+            )}
 
-            {/* Right Slide-Over Drawers */}
-            <SideDrawers
-              drawer={activeDrawer}
-              currentSong={player.current}
-              currentTime={player.currentTime}
-              duration={player.duration}
-              queue={player.queue}
-              queuePos={player.queuePos}
-              getSongById={player.getSongById}
-              onClose={() => setActiveDrawer(null)}
-              onSeekPct={player.seekToPct}
-              onJumpQueue={player.jumpToQueueIndex}
-              onRemoveQueue={player.removeFromQueue}
-              onGoArtist={handleOpenArtist}
-              onGoAlbum={handleOpenAlbum}
-            />
+            {/* Right Slide-Over Drawers (lazy-loaded on first open, kept mounted for exit animation) */}
+            {drawerMounted && (
+              <Suspense fallback={null}>
+                <SideDrawers
+                  drawer={activeDrawer}
+                  currentSong={player.current}
+                  currentTime={player.currentTime}
+                  duration={player.duration}
+                  queue={player.queue}
+                  queuePos={player.queuePos}
+                  getSongById={player.getSongById}
+                  onClose={() => setActiveDrawer(null)}
+                  onSeekPct={player.seekToPct}
+                  onJumpQueue={player.jumpToQueueIndex}
+                  onRemoveQueue={player.removeFromQueue}
+                  onGoArtist={handleOpenArtist}
+                  onGoAlbum={handleOpenAlbum}
+                />
+              </Suspense>
+            )}
           </>
         )}
 

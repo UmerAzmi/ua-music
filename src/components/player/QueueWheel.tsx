@@ -202,6 +202,7 @@ export function QueueWheel({
                     src={song.cover}
                     alt=""
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -450,6 +451,7 @@ export function QueueStrip({
                     src={song.cover}
                     alt=""
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 ) : (

@@ -101,6 +101,7 @@ export function SideDrawers({
                         <img
                           src={currentSong.cover}
                           alt=""
+                          decoding="async"
                           className="h-10 w-10 shrink-0 rounded-lg object-cover"
                         />
                       ) : (
@@ -149,6 +150,7 @@ export function SideDrawers({
                                 src={s.cover}
                                 alt=""
                                 loading="lazy"
+                                decoding="async"
                                 className="h-9 w-9 shrink-0 rounded-lg object-cover"
                               />
                             ) : (
@@ -204,6 +206,7 @@ export function SideDrawers({
                         <img
                           src={currentSong.cover}
                           alt={currentSong.title}
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       ) : (

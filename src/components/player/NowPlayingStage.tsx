@@ -315,7 +315,12 @@ export function NowPlayingStage({
                           style={{ background: 'var(--cover-accent, var(--accent))' }}
                         >
                           {song.cover ? (
-                            <img src={song.cover} alt="" className="h-full w-full object-cover opacity-85" />
+                            <img
+                              src={song.cover}
+                              alt=""
+                              decoding="async"
+                              className="h-full w-full object-cover opacity-85"
+                            />
                           ) : (
                             <Disc3 className="h-8 w-8 text-white/80" />
                           )}
@@ -338,6 +343,7 @@ export function NowPlayingStage({
                           <img
                             src={song.cover}
                             alt={`${song.title} cover`}
+                            decoding="async"
                             style={{ transform: 'translateZ(0)', backfaceVisibility: 'hidden' }}
                             className="h-full w-full object-cover"
                           />
@@ -423,6 +429,7 @@ export function NowPlayingStage({
                                     src={s.cover}
                                     alt=""
                                     loading="lazy"
+                                    decoding="async"
                                     className="h-11 w-11 shrink-0 rounded-xl border border-[var(--border)] object-cover"
                                   />
                                 ) : (
