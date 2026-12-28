@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronDown,
@@ -53,7 +53,7 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'duration', label: 'Duration' },
 ];
 
-export function TopNavBar({
+export const TopNavBar = memo(function TopNavBar({
   activeView,
   activePlaylistId,
   playlists,
@@ -404,4 +404,4 @@ export function TopNavBar({
       </div>
     </header>
   );
-}
+});

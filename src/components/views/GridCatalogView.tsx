@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Disc3, Play, Shuffle } from 'lucide-react';
 import type { AlbumItem, ArtistItem } from '../../types/music';
 import { SpotlightCard } from '../ui/SpotlightCard';
@@ -52,7 +52,7 @@ function getArtistGroupKey(name: string): string {
   return /^[A-Z]$/.test(ch) ? ch : '#';
 }
 
-export function GridCatalogView({
+export const GridCatalogView = memo(function GridCatalogView({
   mode,
   albums,
   artists,
@@ -112,7 +112,12 @@ export function GridCatalogView({
         /* ALBUMS: Square vinyl crate sleeve grid with peeking disc on hover */
         <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:gap-5 lg:grid-cols-4 xl:grid-cols-5">
           {albums.map((a, idx) => (
-            <SpotlightCard key={a.name} delay={Math.min(idx * 0.015, 0.25)} className="p-3">
+            <SpotlightCard
+              key={a.name}
+              delay={Math.min(idx * 0.015, 0.25)}
+              animateEntrance={idx < 20}
+              className="album-card-perf p-3"
+            >
               <div
                 role="button"
                 tabIndex={0}
@@ -287,7 +292,7 @@ export function GridCatalogView({
                           onOpenArtist(a.name);
                         }
                       }}
-                      className="group flex cursor-pointer items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/72 p-2.5 pr-3 transition-all duration-200 hover:border-[var(--accent-border)] hover:bg-[var(--surface-hover)]/65"
+                      className="artist-card-perf group flex cursor-pointer items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/72 p-2.5 pr-3 transition-colors duration-200 hover:border-[var(--accent-border)] hover:bg-[var(--surface-hover)]/65"
                     >
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
                         <ArtistThumb
@@ -314,7 +319,7 @@ export function GridCatalogView({
                           onPlayArtist(a.name);
                         }}
                         aria-label={`Shuffle ${a.name}`}
-                        className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-muted)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+                        className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-muted)] transition-[opacity,background-color,border-color,color] hover:border-[var(--accent-border)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                       >
                         <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -328,4 +333,4 @@ export function GridCatalogView({
       )}
     </div>
   );
-}
+});

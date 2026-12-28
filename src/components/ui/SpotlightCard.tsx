@@ -9,6 +9,7 @@ interface SpotlightCardProps {
   onClick?: () => void;
   delay?: number;
   hoverLift?: boolean;
+  animateEntrance?: boolean;
 }
 
 export function SpotlightCard({
@@ -18,6 +19,7 @@ export function SpotlightCard({
   onClick,
   delay = 0,
   hoverLift = true,
+  animateEntrance = true,
 }: SpotlightCardProps) {
   const mouseX = useMotionValue(-300);
   const mouseY = useMotionValue(-300);
@@ -37,9 +39,9 @@ export function SpotlightCard({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.36, delay, ease: [0.22, 1, 0.36, 1] }}
+      initial={animateEntrance ? { opacity: 0, y: 14 } : false}
+      animate={animateEntrance ? { opacity: 1, y: 0 } : undefined}
+      transition={animateEntrance ? { duration: 0.36, delay, ease: [0.22, 1, 0.36, 1] } : undefined}
       whileHover={hoverLift ? { y: -3 } : undefined}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}

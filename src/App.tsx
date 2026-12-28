@@ -413,7 +413,7 @@ export function App() {
     showToast(`Unlocked ${songs.length} tracks`, 'success');
   }
 
-  function handleLockVault() {
+  const handleLockVault = useCallback(() => {
     clearRememberedVaultKey();
     player.stopAndReset();
     historyAnchoredRef.current = false;
@@ -424,7 +424,8 @@ export function App() {
     setNpOpen(false);
     setActiveDrawer(null);
     showToast('Vault locked');
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player.stopAndReset, showToast]);
 
   // Derived Catalog Structures
   const albums = useMemo<AlbumItem[]>(() => {
@@ -619,19 +620,29 @@ export function App() {
     [applyNav]
   );
 
+  const {
+    playSong,
+    getSongById,
+    setShuffleState,
+    createPlaylist,
+    addSongToPlaylist,
+    deletePlaylist,
+    playlists,
+  } = player;
+
   const handlePlayAlbum = useCallback(
     (name: string) => {
       const tracks = allSongs
         .filter((s) => s.album === name)
         .sort((a, b) => (parseInt(a.track || '', 10) || 999) - (parseInt(b.track || '', 10) || 999));
       if (tracks.length > 0) {
-        player.playSong(
+        playSong(
           tracks[0],
           tracks.map((t) => t.id)
         );
       }
     },
-    [allSongs, player]
+    [allSongs, playSong]
   );
 
   const handlePlayArtist = useCallback(
@@ -639,13 +650,13 @@ export function App() {
       const target = name.trim().toLowerCase();
       const tracks = allSongs.filter((s) => (s.artist || '').trim().toLowerCase() === target);
       if (tracks.length > 0) {
-        player.playSong(
+        playSong(
           tracks[0],
           tracks.map((t) => t.id)
         );
       }
     },
-    [allSongs, player]
+    [allSongs, playSong]
   );
 
   const handlePlayGenre = useCallback(
@@ -654,23 +665,23 @@ export function App() {
       const list = allSongs.filter((s) => (s.genre || '').trim().toLowerCase() === target);
       if (!list.length) return;
       const shuffled = shuffleArray(list);
-      player.setShuffleState(true);
-      player.playSong(
+      setShuffleState(true);
+      playSong(
         shuffled[0],
         shuffled.map((s) => s.id)
       );
       showToast(`Playing ${genre} mix`, 'success');
     },
-    [allSongs, player, showToast]
+    [allSongs, playSong, setShuffleState, showToast]
   );
 
   const handlePlayAll = useCallback(
     (queueList: string[]) => {
       if (!queueList.length) return;
-      const first = player.getSongById(queueList[0]);
-      if (first) player.playSong(first, queueList);
+      const first = getSongById(queueList[0]);
+      if (first) playSong(first, queueList);
     },
-    [player]
+    [getSongById, playSong]
   );
 
   const handleShuffleAll = useCallback(
@@ -678,13 +689,37 @@ export function App() {
       const src = queueList && queueList.length ? queueList : allSongs.map((s) => s.id);
       if (!src.length) return;
       const shuffled = shuffleArray(src);
-      player.setShuffleState(true);
-      const first = player.getSongById(shuffled[0]);
-      if (first) player.playSong(first, shuffled);
+      setShuffleState(true);
+      const first = getSongById(shuffled[0]);
+      if (first) playSong(first, shuffled);
       showToast('Shuffle playback started');
     },
-    [allSongs, player, showToast]
+    [allSongs, getSongById, playSong, setShuffleState, showToast]
   );
+
+  const handleShuffleLibrary = useCallback(() => {
+    handleShuffleAll();
+  }, [handleShuffleAll]);
+
+  const handleOpenCtx = useCallback((e: React.MouseEvent, song: Song) => {
+    e.preventDefault();
+    setCtxState({ song, position: { x: e.clientX, y: e.clientY } });
+  }, []);
+
+  const handleDeletePlaylistAndGoHome = useCallback(
+    (id: string) => {
+      deletePlaylist(id);
+      handleSelectView('home');
+    },
+    [deletePlaylist, handleSelectView]
+  );
+
+  const handleOpenMobileMenu = useCallback(() => setMobileMenuOpen(true), []);
+  const handleCloseMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+  const handleViewportScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const next = Math.min(1, e.currentTarget.scrollTop / 520);
+    setScrollWarmth((prev) => (Math.abs(prev - next) > 0.015 ? next : prev));
+  }, []);
 
   const openNewPlaylistModal = useCallback(() => {
     setModalConfig({
@@ -693,42 +728,42 @@ export function App() {
       placeholder: 'Playlist name...',
       confirmLabel: 'Create',
       onConfirm: (name) => {
-        const pl = player.createPlaylist(name);
+        const pl = createPlaylist(name);
         if (pl) {
           handleSelectPlaylist(pl.id);
         }
         setModalConfig((m) => ({ ...m, open: false }));
       },
     });
-  }, [player, handleSelectPlaylist]);
+  }, [createPlaylist, handleSelectPlaylist]);
 
   const handleAddToPlaylist = useCallback(
     (songId: string) => {
-      if (player.playlists.length === 0) {
+      if (playlists.length === 0) {
         showToast('Create a playlist first');
         openNewPlaylistModal();
         return;
       }
-      if (player.playlists.length === 1) {
-        player.addSongToPlaylist(player.playlists[0].id, songId);
+      if (playlists.length === 1) {
+        addSongToPlaylist(playlists[0].id, songId);
         return;
       }
       setModalConfig({
         open: true,
         title: 'Add to Playlist',
-        helperText: player.playlists.map((p, i) => `${i + 1}. ${p.name}`).join('\n'),
+        helperText: playlists.map((p, i) => `${i + 1}. ${p.name}`).join('\n'),
         placeholder: 'Enter playlist number...',
         confirmLabel: 'Add',
         onConfirm: (val) => {
           const idx = parseInt(val, 10) - 1;
-          if (!Number.isNaN(idx) && player.playlists[idx]) {
-            player.addSongToPlaylist(player.playlists[idx].id, songId);
+          if (!Number.isNaN(idx) && playlists[idx]) {
+            addSongToPlaylist(playlists[idx].id, songId);
           }
           setModalConfig((m) => ({ ...m, open: false }));
         },
       });
     },
-    [player, showToast, openNewPlaylistModal]
+    [playlists, addSongToPlaylist, showToast, openNewPlaylistModal]
   );
 
   // Global Keyboard Shortcuts
@@ -847,8 +882,8 @@ export function App() {
               onSelectPlaylist={handleSelectPlaylist}
               onNewPlaylist={openNewPlaylistModal}
               onLockVault={handleLockVault}
-              onShuffleAll={() => handleShuffleAll()}
-              onOpenMobileMenu={() => setMobileMenuOpen(true)}
+              onShuffleAll={handleShuffleLibrary}
+              onOpenMobileMenu={handleOpenMobileMenu}
               searchInputRef={searchInputRef}
             />
 
@@ -858,10 +893,7 @@ export function App() {
                 id="main-viewport"
                 ref={mainScrollRef}
                 tabIndex={-1}
-                onScroll={(e) => {
-                  const next = Math.min(1, e.currentTarget.scrollTop / 520);
-                  setScrollWarmth((prev) => (Math.abs(prev - next) > 0.015 ? next : prev));
-                }}
+                onScroll={handleViewportScroll}
                 className={
                   displayedSongs.length > 0 &&
                   ['library', 'liked', 'playlist', 'album-detail', 'artist-detail'].includes(view)
@@ -890,7 +922,7 @@ export function App() {
                           getSongById={player.getSongById}
                           onPlaySong={player.playSong}
                           onTogglePlay={player.togglePlay}
-                          onShuffleAll={() => handleShuffleAll()}
+                          onShuffleAll={handleShuffleLibrary}
                           onPlayAlbum={handlePlayAlbum}
                           onGoAlbum={handleOpenAlbum}
                           onPlayGenre={handlePlayGenre}
@@ -929,16 +961,10 @@ export function App() {
                           onPlayAll={handlePlayAll}
                           onShuffleAll={handleShuffleAll}
                           onToggleLike={player.toggleLike}
-                          onOpenCtx={(e, song) => {
-                            e.preventDefault();
-                            setCtxState({ song, position: { x: e.clientX, y: e.clientY } });
-                          }}
+                          onOpenCtx={handleOpenCtx}
                           onGoArtist={handleOpenArtist}
                           onGoAlbum={handleOpenAlbum}
-                          onDeletePlaylist={(id) => {
-                            player.deletePlaylist(id);
-                            handleSelectView('home');
-                          }}
+                          onDeletePlaylist={handleDeletePlaylistAndGoHome}
                         />
                       )}
                     </motion.div>
@@ -972,7 +998,7 @@ export function App() {
               likedCount={player.likedIds.size}
               playing={player.playing}
               hasVault={Boolean(vaultFile)}
-              onClose={() => setMobileMenuOpen(false)}
+              onClose={handleCloseMobileMenu}
               onSelectView={handleSelectView}
               onSelectPlaylist={handleSelectPlaylist}
               onNewPlaylist={openNewPlaylistModal}

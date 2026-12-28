@@ -282,10 +282,20 @@
   backdrop-filter: blur(28px) saturate(180%);
 }
 
-/* Native 60fps Track Row Virtualization */
+/* Native 60fps Virtualization for large catalogs */
 .song-row-perf {
   content-visibility: auto;
   contain-intrinsic-size: auto 60px;
+}
+
+.album-card-perf {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 256px;
+}
+
+.artist-card-perf {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 68px;
 }
 
 @media (prefers-reduced-motion: reduce) {
