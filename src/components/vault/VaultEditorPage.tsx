@@ -414,12 +414,10 @@ export function VaultEditorPage() {
       const deletedCount = origSongs.filter((s) => !currIds.has(s.id)).length;
       const parts: string[] = [];
       if (added.length > 0) {
-        const label = `${added.length} song${added.length === 1 ? '' : 's'}`;
-        parts.push(added.length === 1 ? `add ${added[0].title}` : `add ${label}`);
+        parts.push(`add ${added.length} song${added.length === 1 ? '' : 's'}`);
       }
       if (updated.length > 0) {
-        const label = `${updated.length} song${updated.length === 1 ? '' : 's'}`;
-        parts.push(updated.length === 1 ? `update ${updated[0].title}` : `update ${label}`);
+        parts.push(`update ${updated.length} song${updated.length === 1 ? '' : 's'}`);
       }
       if (deletedCount > 0) {
         parts.push(`remove ${deletedCount} song${deletedCount === 1 ? '' : 's'}`);
