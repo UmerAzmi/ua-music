@@ -105,7 +105,7 @@ export function TopNavBar({
         >
           <BrandMark playing={playing} className="h-7.5 w-7.5 rounded-full" />
           <span className="font-display text-[15px] font-extrabold tracking-[0.14em] text-[var(--text)] uppercase">
-            UA<span className="text-[var(--accent)]">.</span>MUSIC
+            UA MUSIC
           </span>
         </button>
 

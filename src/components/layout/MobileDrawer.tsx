@@ -74,7 +74,7 @@ export function MobileDrawer({
               <div className="flex items-center gap-2.5">
                 <BrandMark playing={playing} className="h-8 w-8 rounded-full" />
                 <span className="font-display text-base font-extrabold tracking-[0.12em] uppercase">
-                  UA<span className="text-[var(--accent)]">.</span>MUSIC
+                  UA MUSIC
                 </span>
               </div>
               <button

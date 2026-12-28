@@ -95,7 +95,7 @@ export function VaultLockScreen({
               <BrandMark className="h-11 w-11 rounded-2xl" />
               <div>
                 <div className="font-display text-lg font-extrabold tracking-[0.1em] text-[var(--text)] uppercase">
-                  UA<span className="text-[var(--accent)]">.</span>MUSIC
+                  UA MUSIC
                 </div>
                 <div className="font-mono-code mt-0.5 inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.12em] text-[var(--accent-bright)] uppercase">
                   <Lock className="h-3 w-3" aria-hidden="true" />
