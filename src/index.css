@@ -166,6 +166,12 @@
     display: none;
   }
 
+  /* Prevent Edge/Chromium from showing a duplicate native password reveal eye */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
+  }
+
   :focus-visible {
     outline: 2px solid var(--accent-bright);
     outline-offset: 2px;

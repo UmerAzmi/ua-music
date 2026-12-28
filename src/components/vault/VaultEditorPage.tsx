@@ -3,23 +3,20 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
-  Copy,
   Download,
   ExternalLink,
-  FileJson,
+  Eye,
+  EyeOff,
   FolderArchive,
   ImagePlus,
-  KeyRound,
   Link2,
   Loader2,
   Lock,
-  Moon,
   Music2,
   Pencil,
   RefreshCw,
   Search,
   ShieldCheck,
-  Sun,
   Trash2,
   Upload,
   X,
@@ -50,6 +47,8 @@ import {
 } from '../../lib/mp3Tools';
 import { useTheme } from '../../hooks/useTheme';
 import { BrandMark } from '../ui/BrandMark';
+import { BracketWaveform } from '../ui/BracketWaveform';
+import { ThemeToggle } from '../ui/ThemeToggle';
 import { cn, fmtTime } from '../../lib/utils';
 
 type EditorTab = 'upload' | 'library';
@@ -412,21 +411,6 @@ export function VaultEditorPage() {
     }
   };
 
-  const handleDownloadJson = () => {
-    const blob = new Blob([JSON.stringify(librarySongs, null, 2)], { type: 'application/json' });
-    triggerBlobDownload(blob, 'library.json');
-    flash('Decrypted library.json downloaded.', 'info');
-  };
-
-  const handleCopyJson = async () => {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(librarySongs, null, 2));
-      flash('Copied full library.json to clipboard.', 'success');
-    } catch {
-      flash('Clipboard blocked; use Download JSON instead.', 'error');
-    }
-  };
-
   const handleSaveEditedSong = () => {
     if (!editingSong) return;
     setLibrarySongs((prev) => prev.map((s) => (s.id === editingSong.id ? editingSong : s)));
@@ -457,183 +441,204 @@ export function VaultEditorPage() {
   }, [librarySongs, libQuery]);
 
   // =========================================================================
-  // OWNER LOCK SCREEN
+  // OWNER LOCK SCREEN (matches VaultLockScreen styling + owner-only gate)
   // =========================================================================
   if (!session) {
     return (
-      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg)] px-4 py-12 text-[var(--text)]">
+      <section
+        aria-label="Unlock Vault Studio"
+        className="relative flex h-full w-full items-center justify-center overflow-y-auto bg-[var(--bg)] p-5 text-[var(--text)]"
+      >
+        {/* Subtle ambient gradient */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none fixed inset-0"
           style={{
             background:
               'radial-gradient(circle at 20% 20%, var(--accent-soft), transparent 42%), radial-gradient(circle at 80% 80%, rgba(190,18,60,0.12), transparent 45%)',
           }}
         />
-        <div className="glass-chrome relative z-10 w-full max-w-md rounded-3xl p-7 sm:p-8">
-          <div className="mb-6 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <BrandMark className="h-9 w-9 rounded-full" />
-              <div>
-                <h1 className="font-display text-lg font-extrabold tracking-[0.06em] uppercase">
-                  Vault Studio
-                </h1>
-                <p className="font-mono-code text-[10px] tracking-[0.14em] text-[var(--text-subtle)] uppercase">
-                  Owner Access Only
-                </p>
+
+        {/* Giant faint architectural watermark */}
+        <div
+          aria-hidden="true"
+          className="font-display pointer-events-none fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[clamp(5.5rem,20vw,16rem)] leading-none font-extrabold tracking-[-0.04em] text-[var(--watermark)] select-none"
+        >
+          STUDIO
+        </div>
+
+        <div className="fixed top-5 right-5 z-30">
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        </div>
+
+        <div className="glass-chrome relative z-10 w-full max-w-[432px] overflow-hidden rounded-3xl p-7 sm:p-8">
+          <div
+            aria-hidden="true"
+            className="border-beam-ring pointer-events-none absolute inset-0 rounded-[inherit] p-[1px] opacity-70"
+          />
+
+          <div className="relative z-10">
+            <div className="mb-6 flex items-center justify-between gap-3.5 border-b border-[var(--border)] pb-5">
+              <div className="flex items-center gap-3.5">
+                <BrandMark className="h-11 w-11 rounded-2xl" />
+                <div>
+                  <div className="font-display text-lg font-extrabold tracking-[0.1em] text-[var(--text)] uppercase">
+                    Vault Studio
+                  </div>
+                  <div className="font-mono-code mt-0.5 inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.12em] text-[var(--accent-bright)] uppercase">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    <span>Owner Access Only</span>
+                  </div>
+                </div>
               </div>
+              <BracketWaveform playing={false} className="h-8 w-11" />
             </div>
-            <button
-              type="button"
-              onClick={(e) => toggleTheme(theme === 'dark' ? 'light' : 'dark', { x: e.clientX, y: e.clientY })}
-              aria-label="Toggle theme"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)]/70 text-[var(--text-muted)] hover:text-[var(--text)]"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-          </div>
 
-          <p className="mb-5 text-sm text-[var(--text-muted)]">
-            Enter your main owner passphrase to manage uploads, fix MP3 metadata, extract cover gradients, and rebuild <code className="font-mono-code text-xs text-[var(--text)]">library.vault</code>. Other user passphrases are blocked.
-          </p>
+            <h1 className="font-display mb-2 pb-0.5 text-2xl font-extrabold text-[var(--text)]">
+              Manage your vault
+            </h1>
+            <p className="mb-6 text-sm leading-relaxed text-[var(--text-muted)]">
+              Enter your main owner passphrase to add or update songs, fix MP3 tags, and save changes to <code className="font-mono-code text-xs text-[var(--text)]">library.vault</code>. Other passwords are blocked.
+            </p>
 
-          <form onSubmit={handleUnlock} className="space-y-4">
-            <div>
-              <label className="font-mono-code mb-1.5 block text-[10px] font-bold tracking-[0.14em] text-[var(--text-subtle)] uppercase">
-                Main Owner Passphrase
+            <form onSubmit={handleUnlock} noValidate>
+              <label
+                htmlFor="studio-owner-pass"
+                className="font-mono-code mb-2 block text-[10px] font-bold tracking-[0.14em] text-[var(--text-subtle)] uppercase"
+              >
+                Main owner passphrase
               </label>
+
               <div className="relative flex items-center">
-                <KeyRound className="pointer-events-none absolute left-3.5 h-4 w-4 text-[var(--text-subtle)]" />
                 <input
+                  id="studio-owner-pass"
                   type={showPass ? 'text' : 'password'}
                   value={passphrase}
-                  onChange={(e) => setPassphrase(e.target.value)}
+                  onChange={(e) => {
+                    setPassphrase(e.target.value);
+                    if (authError) setAuthError('');
+                  }}
                   autoFocus
-                  placeholder="Enter owner password"
-                  className="h-11 w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-2)]/75 pr-16 pl-10 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:border-[var(--accent-border)] focus:ring-2 focus:ring-[var(--accent-soft)] focus:outline-none"
+                  autoComplete="current-password"
+                  placeholder="Enter owner passphrase..."
+                  className="h-12 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface-2)]/75 pr-12 pl-4 text-base text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass((v) => !v)}
-                  className="font-mono-code absolute right-3 text-[10px] font-semibold tracking-wider text-[var(--text-subtle)] uppercase hover:text-[var(--text)]"
+                  aria-label={showPass ? 'Hide passphrase' : 'Show passphrase'}
+                  aria-pressed={showPass}
+                  className="absolute right-1.5 flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
                 >
-                  {showPass ? 'Hide' : 'Show'}
+                  {showPass ? (
+                    <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-[18px] w-[18px]" aria-hidden="true" />
+                  )}
                 </button>
               </div>
-            </div>
 
-            {authError && (
-              <div className="rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs text-[var(--danger)]">
+              <div
+                role="alert"
+                aria-live="polite"
+                className="mt-3 min-h-[20px] text-xs font-medium text-[var(--danger)]"
+              >
                 {authError}
               </div>
-            )}
 
-            <button
-              type="submit"
-              disabled={unlocking || !passphrase.trim()}
-              className="font-mono-code flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] text-xs font-bold tracking-[0.14em] text-white uppercase shadow-[0_8px_24px_var(--accent-glow)] transition hover:brightness-110 disabled:opacity-50"
-            >
-              {unlocking ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Verifying Owner Key...</span>
-                </>
-              ) : (
-                <>
-                  <Lock className="h-3.5 w-3.5" />
-                  <span>Unlock Studio</span>
-                </>
-              )}
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={unlocking || !passphrase.trim()}
+                className="font-mono-code mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] text-xs font-bold tracking-[0.14em] text-[var(--accent-fg)] uppercase shadow-[0_8px_26px_var(--accent-glow)] transition-[filter,opacity] hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+              >
+                {unlocking ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>Verifying owner key...</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="h-4 w-4" aria-hidden="true" />
+                    <span>Unlock Studio</span>
+                  </>
+                )}
+              </button>
+            </form>
 
-          <div className="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-4 text-xs text-[var(--text-subtle)]">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-[var(--success)]" />
-              100% in-browser
-            </span>
-            <a
-              href="#home"
-              className="inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--text)]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Player
-            </a>
+            <div className="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-4 text-xs text-[var(--text-subtle)]">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="h-3.5 w-3.5 text-[var(--success)]" aria-hidden="true" />
+                100% in-browser
+              </span>
+              <a
+                href="#home"
+                className="inline-flex items-center gap-1 text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                Back to Player
+              </a>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
     );
   }
 
   // =========================================================================
-  // MAIN STUDIO
+  // MAIN STUDIO (scrollable root because html/body/#root use overflow: hidden)
   // =========================================================================
   const pendingCount = staged.filter((s) => !s.applied).length;
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] pb-32 text-[var(--text)]">
-      {/* Top Studio Header */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <BrandMark className="h-8 w-8 rounded-full" />
+    <div className="h-full w-full overflow-y-auto bg-[var(--bg)] text-[var(--text)]">
+      {/* Spacious Floating Frosted Glass Header */}
+      <header className="sticky top-0 z-30 bg-gradient-to-b from-[var(--bg)] via-[var(--bg)]/85 to-transparent px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
+        <div className="glass-chrome mx-auto flex min-h-[68px] max-w-6xl flex-wrap items-center justify-between gap-4 rounded-3xl px-5 py-3 sm:min-h-[76px] sm:rounded-full sm:px-7">
+          <div className="flex items-center gap-3.5">
+            <BrandMark className="h-10 w-10 rounded-full sm:h-11 sm:w-11" />
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-display text-base font-extrabold tracking-[0.06em] uppercase">
+              <div className="flex items-center gap-2.5">
+                <h1 className="font-display text-lg font-extrabold tracking-[0.06em] uppercase sm:text-[1.2rem]">
                   Vault Studio
                 </h1>
-                <span className="font-mono-code rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent-bright)]">
+                <span className="font-mono-code rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--accent-bright)]">
                   {librarySongs.length} tracks
                 </span>
               </div>
-              <p className="font-mono-code text-[10px] tracking-[0.12em] text-[var(--text-subtle)] uppercase">
+              <p className="font-mono-code mt-0.5 text-[10px] tracking-[0.12em] text-[var(--text-subtle)] uppercase">
                 Owner session active · All slots preserved
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleDownloadJson}
-              title="Download decrypted library.json"
-              className="font-mono-code inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/70 px-3 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase hover:border-[var(--border-strong)] hover:text-[var(--text)]"
-            >
-              <FileJson className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">JSON</span>
-            </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {dirtyLibrary ? (
+              <button
+                type="button"
+                onClick={handleDownloadVault}
+                disabled={exportingVault}
+                title="Download encrypted catalog to replace public/library.vault on GitHub"
+                className="font-mono-code inline-flex h-10 items-center gap-2 rounded-full bg-[var(--accent)] px-5 text-[11px] font-bold tracking-[0.12em] text-white uppercase shadow-[0_6px_22px_var(--accent-glow)] transition hover:brightness-110 disabled:opacity-60"
+              >
+                {exportingVault ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                <span>Save library.vault</span>
+              </button>
+            ) : (
+              <span className="font-mono-code hidden items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/55 px-3.5 py-2 text-[10px] font-semibold tracking-[0.1em] text-[var(--text-subtle)] uppercase sm:inline-flex">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)]" />
+                <span>Synced</span>
+              </span>
+            )}
 
-            <button
-              type="button"
-              onClick={handleDownloadVault}
-              disabled={exportingVault}
-              className={cn(
-                'font-mono-code inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[10px] font-bold tracking-[0.12em] uppercase transition',
-                dirtyLibrary
-                  ? 'bg-[var(--accent)] text-white shadow-[0_6px_20px_var(--accent-glow)] hover:brightness-110'
-                  : 'border border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--text)] hover:border-[var(--accent-border)]'
-              )}
-            >
-              {exportingVault ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Download className="h-3.5 w-3.5" />
-              )}
-              <span>{dirtyLibrary ? 'Save library.vault*' : 'library.vault'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => toggleTheme(theme === 'dark' ? 'light' : 'dark', { x: e.clientX, y: e.clientY })}
-              aria-label="Toggle theme"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)]/70 text-[var(--text-muted)] hover:text-[var(--text)]"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
 
             <a
               href="#home"
-              className="font-mono-code inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/70 px-3 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase hover:text-[var(--text)]"
+              className="font-mono-code inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface-2)]/70 px-4 text-[10px] font-semibold tracking-[0.1em] text-[var(--text-muted)] uppercase transition-colors hover:border-[var(--accent-border)] hover:text-[var(--text)]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Player</span>
@@ -642,7 +647,7 @@ export function VaultEditorPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl space-y-6 px-4 pt-5 pb-32 sm:px-6 sm:pt-6">
         {/* Status Toast */}
         {notice && (
           <div
@@ -1162,23 +1167,9 @@ export function VaultEditorPage() {
                     setLibLimit(60);
                   }}
                   placeholder="Search title, artist, album, or filename..."
-                  className="h-10 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pr-4 pl-10 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:border-[var(--accent-border)] focus:outline-none"
+                  className="h-11 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pr-4 pl-10 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:border-[var(--accent-border)] focus:outline-none"
                 />
               </div>
-              <button
-                type="button"
-                onClick={handleCopyJson}
-                className="font-mono-code inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-4 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase hover:text-[var(--text)]"
-              >
-                <Copy className="h-3.5 w-3.5" /> Copy JSON
-              </button>
-              <button
-                type="button"
-                onClick={handleDownloadJson}
-                className="font-mono-code inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-4 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase hover:text-[var(--text)]"
-              >
-                <FileJson className="h-3.5 w-3.5" /> Download JSON
-              </button>
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]/75">
@@ -1333,7 +1324,7 @@ export function VaultEditorPage() {
       {editingSong && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="glass-chrome max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl p-6">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-lg font-bold">Edit Library Track</h2>
               <button
                 type="button"
@@ -1343,6 +1334,10 @@ export function VaultEditorPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            <p className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
+              Changes here update how the song appears across UA Music once you replace <code className="font-mono-code text-[var(--text)]">public/library.vault</code> on GitHub. They do not modify or rename the MP3 file stored in Cloudflare R2; use the <strong className="text-[var(--text)]">Upload &amp; Update</strong> tab if you want a re-tagged MP3 file.
+            </p>
 
             <div className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
