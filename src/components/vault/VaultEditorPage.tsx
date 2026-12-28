@@ -744,7 +744,7 @@ export function VaultEditorPage() {
               </li>
             </ol>
 
-            <div className="mt-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="mt-3.5 flex flex-col gap-2.5 lg:flex-row lg:items-center">
               <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-emerald-500/25 bg-black/25 px-3 py-2">
                 <span className="font-mono-code shrink-0 text-[9px] font-bold tracking-wider text-emerald-300/80 uppercase">
                   Commit
@@ -769,15 +769,27 @@ export function VaultEditorPage() {
                 </button>
               </div>
 
-              <a
-                href="https://github.com/UmerAzmi/ua-music/upload/main/public"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono-code inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-emerald-500/20 px-4 text-[10px] font-bold tracking-[0.1em] text-emerald-200 uppercase ring-1 ring-emerald-500/40 transition hover:bg-emerald-500/30"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                <span>Open GitHub Upload</span>
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href="https://dash.cloudflare.com/?to=/:account/r2/default/buckets/ua-music"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono-code inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-4 text-[10px] font-bold tracking-[0.1em] text-emerald-200 uppercase transition hover:bg-emerald-500/20"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Open R2 Bucket</span>
+                </a>
+
+                <a
+                  href="https://github.com/UmerAzmi/ua-music/upload/main/public"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono-code inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-emerald-500/20 px-4 text-[10px] font-bold tracking-[0.1em] text-emerald-200 uppercase ring-1 ring-emerald-500/40 transition hover:bg-emerald-500/30"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Open GitHub Upload</span>
+                </a>
+              </div>
             </div>
           </div>
         )}
@@ -812,10 +824,16 @@ export function VaultEditorPage() {
           </div>
 
           {r2Bases.musicBase && (
-            <div className="font-mono-code flex items-center gap-1.5 text-[10px] text-[var(--text-subtle)]">
+            <a
+              href="https://dash.cloudflare.com/?to=/:account/r2/default/buckets/ua-music"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono-code inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/70 px-3 py-1.5 text-[10px] text-[var(--text-subtle)] transition-colors hover:border-[var(--accent-border)] hover:text-[var(--text)]"
+            >
               <Link2 className="h-3 w-3 text-[var(--success)]" />
-              <span>R2 base URLs auto-detected from vault</span>
-            </div>
+              <span>R2 bucket</span>
+              <ExternalLink className="h-2.5 w-2.5 opacity-70" />
+            </a>
           )}
         </div>
 
