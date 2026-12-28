@@ -46,13 +46,27 @@ export function App() {
   const { theme, toggleTheme } = useTheme();
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
+  const toastTimerRef = useRef<number | null>(null);
+
   const showToast = useCallback(
     (text: string, variant: 'default' | 'success' | 'error' = 'default') => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      setToasts((prev) => [...prev.slice(-2), { id, text, variant }]);
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 2600);
+      // Group rapid toggle notifications (e.g. Shuffle/Repeat/Liked) so they swap cleanly instead of stacking
+      const groupKey = text.startsWith('Shuffle')
+        ? 'shuffle'
+        : text.startsWith('Repeat')
+        ? 'repeat'
+        : text.includes('Liked Songs')
+        ? 'liked'
+        : text;
+      const id = `${groupKey}-${Date.now()}`;
+      setToasts((prev) => {
+        const filtered = prev.filter((t) => !t.id.startsWith(`${groupKey}-`));
+        return [...filtered.slice(-1), { id, text, variant }];
+      });
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = window.setTimeout(() => {
+        setToasts([]);
+      }, 2100);
     },
     []
   );
@@ -856,7 +870,7 @@ export function App() {
           onClose={() => setModalConfig((m) => ({ ...m, open: false }))}
         />
 
-        <ToastRegion toasts={toasts} />
+        <ToastRegion toasts={toasts} stageOpen={npOpen} />
       </div>
     </MotionConfig>
   );

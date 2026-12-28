@@ -1,6 +1,6 @@
 import {
+  useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -17,6 +17,8 @@ interface WaveformProgressBarProps {
   className?: string;
 }
 
+const TWO_PI = Math.PI * 2;
+
 export function WaveformProgressBar({
   progress,
   duration,
@@ -26,12 +28,16 @@ export function WaveformProgressBar({
   className,
 }: WaveformProgressBarProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const areaPathRef = useRef<SVGPathElement>(null);
+  const crestPathRef = useRef<SVGPathElement>(null);
   const [width, setWidth] = useState(320);
-  const [phase, setPhase] = useState(0);
-  const [amp, setAmp] = useState(isPlaying ? 1 : 0);
-  const ampRef = useRef(isPlaying ? 1 : 0);
   const [dragging, setDragging] = useState(false);
   const [hoverPct, setHoverPct] = useState<number | null>(null);
+
+  // Refs drive the wave at 60-120fps directly on the SVG DOM nodes (zero React re-renders!)
+  const phaseRef = useRef(0);
+  const ampRef = useRef(isPlaying ? 1 : 0);
+  const endXRef = useRef(2);
 
   const height = variant === 'stage' ? 32 : 24;
   const lineY = variant === 'stage' ? 21 : 16;
@@ -39,22 +45,72 @@ export function WaveformProgressBar({
   const lineThickness = variant === 'stage' ? 3.8 : 3.2;
   const waveFreq = variant === 'stage' ? 0.105 : 0.13;
 
+  const clampedPct = Math.max(0, Math.min(100, progress));
+  const fillX = (clampedPct / 100) * Math.max(4, width - 4);
+  const endX = Math.max(2, Math.min(width - 2, fillX));
+  endXRef.current = endX;
+
+  const writeWavePaths = useCallback(() => {
+    const areaEl = areaPathRef.current;
+    const crestEl = crestPathRef.current;
+    if (!areaEl || !crestEl) return;
+
+    const currentEndX = endXRef.current;
+    const currentH = maxWaveH * ampRef.current;
+
+    if (currentH < 0.18 || currentEndX <= 8) {
+      areaEl.setAttribute('d', '');
+      crestEl.setAttribute('d', '');
+      return;
+    }
+
+    const p = phaseRef.current;
+    const step = 3;
+    const parts: string[] = [];
+
+    for (let x = 2; x <= currentEndX; x += step) {
+      const edgeLeft = Math.min(1, (x - 2) / 18);
+      const edgeRight = Math.min(1, (currentEndX - x) / 18);
+      // Smoothstep envelope for silky entry/exit tapering at both ends
+      const u = Math.min(edgeLeft, edgeRight);
+      const envelope = u * u * (3 - 2 * u);
+
+      // Exact integer phase multipliers guarantee 100% seamless infinite periodicity (zero cutoff snap!)
+      const primary = 0.5 + 0.5 * Math.sin(x * waveFreq - p);
+      const harmonic = 0.5 + 0.5 * Math.sin(x * (waveFreq * 1.68) + p * 2);
+      const y = lineY - (primary * 0.68 + harmonic * 0.32) * currentH * envelope;
+      parts.push(`${x === 2 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(2)}`);
+    }
+
+    parts.push(`L${currentEndX.toFixed(1)} ${lineY}`);
+    const crest = parts.join(' ');
+    crestEl.setAttribute('d', crest);
+    areaEl.setAttribute('d', `${crest} L2 ${lineY} Z`);
+  }, [lineY, maxWaveH, waveFreq]);
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const update = () => setWidth(Math.max(120, Math.round(el.clientWidth)));
+    const update = () => {
+      setWidth(Math.max(120, Math.round(el.clientWidth)));
+    };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  // Animate wave smoothly when playing and collapse flush onto the baseline when paused
+  // Recompute wave immediately when progress or width updates (including while paused or dragging)
+  useEffect(() => {
+    writeWavePaths();
+  }, [endX, width, writeWavePaths]);
+
+  // Smooth direct-DOM rAF loop: zero React state updates during playback
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
       ampRef.current = 0;
-      setAmp(0);
+      writeWavePaths();
       return;
     }
 
@@ -67,48 +123,22 @@ export function WaveformProgressBar({
       const targetAmp = isPlaying ? 1 : 0;
       const prev = ampRef.current;
       const diff = targetAmp - prev;
-      const next =
-        Math.abs(diff) < 0.015 ? targetAmp : prev + diff * Math.min(1, dt * 8.5);
+      const next = Math.abs(diff) < 0.01 ? targetAmp : prev + diff * Math.min(1, dt * 8.0);
       ampRef.current = next;
-      setAmp(next);
 
-      if (isPlaying || next > 0.02) {
-        setPhase((p) => (p + dt * 4.4) % (Math.PI * 2));
+      // Both wave terms use integer multiples of phase (1x and 2x), so modulo 2*PI is mathematically seamless
+      if (isPlaying || next > 0.01) {
+        phaseRef.current = (phaseRef.current + dt * 3.1) % TWO_PI;
+        writeWavePaths();
         raf = requestAnimationFrame(tick);
+      } else {
+        writeWavePaths();
       }
     };
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [isPlaying]);
-
-  const clampedPct = Math.max(0, Math.min(100, progress));
-  const fillX = (clampedPct / 100) * Math.max(4, width - 4);
-  const endX = Math.max(2, Math.min(width - 2, fillX));
-
-  // Build smooth soundwave crest resting purely ABOVE the straight progress line
-  const { crestPath, areaPath } = useMemo(() => {
-    const currentH = maxWaveH * amp;
-    if (currentH < 0.25 || endX <= 8) {
-      return { crestPath: '', areaPath: '' };
-    }
-
-    const step = 3;
-    const crestPts: string[] = [];
-    for (let x = 2; x <= endX; x += step) {
-      const edgeLeft = Math.min(1, (x - 2) / 16);
-      const edgeRight = Math.min(1, (endX - x) / 16);
-      const envelope = Math.min(edgeLeft, edgeRight);
-      const primary = 0.5 + 0.5 * Math.sin(x * waveFreq - phase);
-      const harmonic = 0.5 + 0.5 * Math.sin(x * (waveFreq * 1.85) + phase * 0.72);
-      const y = lineY - (primary * 0.66 + harmonic * 0.34) * currentH * envelope;
-      crestPts.push(`${x === 2 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(2)}`);
-    }
-    crestPts.push(`L ${endX.toFixed(1)} ${lineY}`);
-    const crest = crestPts.join(' ');
-    const area = `${crest} L 2 ${lineY} Z`;
-    return { crestPath: crest, areaPath: area };
-  }, [endX, amp, phase, maxWaveH, lineY, waveFreq]);
+  }, [isPlaying, writeWavePaths]);
 
   function pctFromEvent(clientX: number): number {
     const rect = containerRef.current?.getBoundingClientRect();
@@ -219,25 +249,18 @@ export function WaveformProgressBar({
           strokeLinecap="round"
         />
 
-        {/* Animated wave ribbon sitting on top of the plain progress line when playing */}
-        {areaPath && (
-          <path
-            d={areaPath}
-            fill={`url(#${gradId})`}
-            opacity={0.34}
-          />
-        )}
-        {crestPath && (
-          <path
-            d={crestPath}
-            fill="none"
-            stroke={`url(#${gradId})`}
-            strokeWidth={variant === 'stage' ? 1.8 : 1.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity={0.92}
-          />
-        )}
+        {/* Animated wave ribbon sitting on top of the plain progress line (updated directly via refs) */}
+        <path ref={areaPathRef} d="" fill={`url(#${gradId})`} opacity={0.34} />
+        <path
+          ref={crestPathRef}
+          d=""
+          fill="none"
+          stroke={`url(#${gradId})`}
+          strokeWidth={variant === 'stage' ? 1.8 : 1.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={0.92}
+        />
 
         {/* Solid straight played line (always visible, paused or playing) */}
         <line

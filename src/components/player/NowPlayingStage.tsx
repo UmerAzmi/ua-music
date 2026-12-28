@@ -257,25 +257,18 @@ export function NowPlayingStage({
             </button>
           </div>
 
-          {/* Main Stage (Option A: Lyrics & Up Next smoothly swap into the Cover slot) */}
-          <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-4 pt-1 pb-4 max-[849px]:justify-evenly max-[849px]:py-2 min-[850px]:flex-row min-[850px]:flex-wrap min-[850px]:content-center min-[850px]:gap-x-10 min-[850px]:gap-y-5 min-[850px]:px-8 min-[850px]:py-4 xl:flex-nowrap xl:gap-12 xl:py-6">
-            {/* Primary Visual Slot: Album Cover <-> Borderless Lyrics <-> Borderless Up Next */}
-            <div
-              className={cn(
-                'relative flex shrink-0 items-center justify-center transition-all duration-300',
-                sideTab
-                  ? 'h-[clamp(210px,36dvh,320px)] w-full max-w-[440px] min-[850px]:h-[min(440px,64vh)] min-[850px]:w-[min(430px,38vw)] min-[850px]:max-w-none'
-                  : 'py-0.5 min-[850px]:pr-10 lg:pr-12'
-              )}
-            >
-              <AnimatePresence mode="wait">
+          {/* Main Stage (Option A: Cover / Lyrics / Up Next crossfade inside a fixed-size slot with zero layout jump) */}
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-x-hidden overflow-y-auto px-4 pt-1 pb-4 max-[849px]:justify-evenly max-[849px]:py-2 min-[850px]:flex-row min-[850px]:flex-wrap min-[850px]:content-center min-[850px]:gap-x-10 min-[850px]:gap-y-5 min-[850px]:px-8 min-[850px]:py-4 xl:flex-nowrap xl:gap-12 xl:py-6">
+            {/* Fixed-height Visual Slot: prevents controls shifting or scrollbar flashing during Cover <-> Lyrics <-> Up Next swaps */}
+            <div className="relative flex h-[clamp(210px,min(72vw,34dvh),320px)] w-full max-w-[440px] shrink-0 items-center justify-center min-[850px]:h-[min(360px,50vh)] min-[850px]:w-[min(380px,38vw)] min-[850px]:max-w-none xl:h-[min(430px,62vh)] xl:w-[min(430px,38vw)]">
+              <AnimatePresence initial={false}>
                 {!sideTab ? (
                   <motion.div
                     key="cover-slot"
-                    initial={{ opacity: 0, scale: 0.95 }}
+                    initial={{ opacity: 0, scale: 0.94 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.94 }}
-                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    exit={{ opacity: 0, scale: 0.94, pointerEvents: 'none' }}
+                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                     onMouseEnter={() => {
                       if (canHover3D) setIsHoveringArt(true);
                     }}
@@ -291,7 +284,7 @@ export function NowPlayingStage({
                       if (dx < -48) onNext();
                       else if (dx > 48) onPrev();
                     }}
-                    className="relative flex touch-pan-y items-center justify-center"
+                    className="absolute inset-0 flex touch-pan-y items-center justify-center min-[850px]:pr-10 lg:pr-12"
                   >
                     <motion.div
                       aria-hidden="true"
@@ -337,7 +330,7 @@ export function NowPlayingStage({
                         exit={{ opacity: 0, x: -32, scale: 0.94 }}
                         transition={{ type: 'spring', stiffness: 280, damping: 28 }}
                         style={canHover3D ? { rotateX, rotateY } : undefined}
-                        className="relative z-10 h-[clamp(186px,min(72vw,33dvh),320px)] w-[clamp(186px,min(72vw,33dvh),320px)] overflow-hidden rounded-2xl border border-white/15 bg-[var(--surface-2)] shadow-[0_28px_72px_rgba(0,0,0,0.68)] min-[850px]:h-[min(280px,31vw)] min-[850px]:w-[min(280px,31vw)] lg:h-[min(330px,31vw)] lg:w-[min(330px,31vw)]"
+                        className="relative z-10 h-[clamp(186px,min(68vw,32dvh),316px)] w-[clamp(186px,min(68vw,32dvh),316px)] overflow-hidden rounded-2xl border border-white/15 bg-[var(--surface-2)] shadow-[0_28px_72px_rgba(0,0,0,0.68)] min-[850px]:h-[min(280px,31vw)] min-[850px]:w-[min(280px,31vw)] lg:h-[min(330px,31vw)] lg:w-[min(330px,31vw)]"
                       >
                         {song.cover ? (
                           <img
@@ -366,11 +359,11 @@ export function NowPlayingStage({
                 ) : sideTab === 'lyrics' ? (
                   <motion.div
                     key="lyrics-slot"
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                    className="flex h-full w-full flex-col px-1"
+                    initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -10, scale: 0.985, pointerEvents: 'none' }}
+                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0 flex flex-col overflow-hidden px-1"
                   >
                     <LyricsView
                       song={song}
@@ -383,11 +376,11 @@ export function NowPlayingStage({
                 ) : (
                   <motion.div
                     key="queue-slot"
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                    className="flex h-full w-full flex-col px-1"
+                    initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -10, scale: 0.985, pointerEvents: 'none' }}
+                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0 flex flex-col overflow-hidden px-1"
                   >
                     <div className="mb-2 flex shrink-0 items-center justify-between px-1.5 pb-1">
                       <span className="font-mono-code text-[10px] font-bold tracking-[0.16em] text-[var(--text-muted)] uppercase">
