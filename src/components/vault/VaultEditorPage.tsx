@@ -3,6 +3,8 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  ChevronDown,
+  Copy,
   Download,
   ExternalLink,
   Eye,
@@ -95,6 +97,8 @@ export function VaultEditorPage() {
   const [dirtyLibrary, setDirtyLibrary] = useState(false);
   const [activeTab, setActiveTab] = useState<EditorTab>('upload');
   const [vaultDownloaded, setVaultDownloaded] = useState(false);
+  const [suggestedCommit, setSuggestedCommit] = useState('');
+  const [copiedCommit, setCopiedCommit] = useState(false);
   const [notice, setNotice] = useState<{ text: string; tone: 'success' | 'error' | 'info' } | null>(null);
 
   // Upload staging queue
@@ -104,6 +108,7 @@ export function VaultEditorPage() {
   const [exportingVault, setExportingVault] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Library browser state
   const [libQuery, setLibQuery] = useState('');
@@ -393,6 +398,39 @@ export function VaultEditorPage() {
     );
   };
 
+  const buildCommitMessage = useCallback(
+    (origSongs: Song[], currentSongs: Song[]): string => {
+      const origMap = new Map<string, string>();
+      for (const s of origSongs) origMap.set(s.id, JSON.stringify(s));
+      const currIds = new Set<string>();
+      const added: Song[] = [];
+      const updated: Song[] = [];
+      for (const s of currentSongs) {
+        currIds.add(s.id);
+        const prevJson = origMap.get(s.id);
+        if (!prevJson) added.push(s);
+        else if (prevJson !== JSON.stringify(s)) updated.push(s);
+      }
+      const deletedCount = origSongs.filter((s) => !currIds.has(s.id)).length;
+      const parts: string[] = [];
+      if (added.length > 0) {
+        const label = `${added.length} song${added.length === 1 ? '' : 's'}`;
+        parts.push(added.length === 1 ? `add ${added[0].title}` : `add ${label}`);
+      }
+      if (updated.length > 0) {
+        const label = `${updated.length} song${updated.length === 1 ? '' : 's'}`;
+        parts.push(updated.length === 1 ? `update ${updated[0].title}` : `update ${label}`);
+      }
+      if (deletedCount > 0) {
+        parts.push(`remove ${deletedCount} song${deletedCount === 1 ? '' : 's'}`);
+      }
+      return parts.length > 0
+        ? `Update vault: ${parts.join(', ')}`
+        : 'Update library.vault';
+    },
+    []
+  );
+
   const handleDownloadVault = async () => {
     if (!session || exportingVault) return;
     setExportingVault(true);
@@ -400,14 +438,29 @@ export function VaultEditorPage() {
       const updatedVault = await reencryptVaultFile(session, librarySongs);
       const blob = new Blob([JSON.stringify(updatedVault)], { type: 'application/json' });
       triggerBlobDownload(blob, 'library.vault');
+      const commitMsg = buildCommitMessage(session.songs, librarySongs);
+      setSuggestedCommit(commitMsg);
+      setCopiedCommit(false);
       setDirtyLibrary(false);
       setVaultDownloaded(true);
+      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
       flash('Updated library.vault downloaded (owner & friend slots preserved).', 'success');
     } catch (err) {
       console.error(err);
       flash('Could not re-encrypt library.vault.', 'error');
     } finally {
       setExportingVault(false);
+    }
+  };
+
+  const handleCopyCommit = async () => {
+    if (!suggestedCommit) return;
+    try {
+      await navigator.clipboard.writeText(suggestedCommit);
+      setCopiedCommit(true);
+      window.setTimeout(() => setCopiedCommit(false), 2000);
+    } catch {
+      flash('Clipboard blocked; copy the commit message manually.', 'error');
     }
   };
 
@@ -590,7 +643,7 @@ export function VaultEditorPage() {
   const pendingCount = staged.filter((s) => !s.applied).length;
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-[var(--bg)] text-[var(--text)]">
+    <div ref={scrollContainerRef} className="h-full w-full overflow-y-auto bg-[var(--bg)] text-[var(--text)]">
       {/* Spacious Floating Frosted Glass Header */}
       <header className="sticky top-0 z-30 bg-gradient-to-b from-[var(--bg)] via-[var(--bg)]/85 to-transparent px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
         <div className="glass-chrome mx-auto flex min-h-[68px] max-w-6xl flex-wrap items-center justify-between gap-4 rounded-3xl px-5 py-3 sm:min-h-[76px] sm:rounded-full sm:px-7">
@@ -667,15 +720,65 @@ export function VaultEditorPage() {
 
         {/* Finish checklist shown after downloading updated vault */}
         {vaultDownloaded && (
-          <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/8 p-4 text-sm">
-            <div className="mb-1.5 flex items-center gap-2 font-semibold text-emerald-300">
-              <CheckCircle2 className="h-4 w-4" />
+          <div className="relative rounded-2xl border border-emerald-500/35 bg-emerald-500/8 p-4 pr-11 text-sm sm:p-5 sm:pr-12">
+            <button
+              type="button"
+              onClick={() => setVaultDownloaded(false)}
+              aria-label="Dismiss checklist"
+              className="absolute top-3.5 right-3.5 flex h-7 w-7 items-center justify-center rounded-full text-emerald-300/75 transition-colors hover:bg-emerald-500/15 hover:text-emerald-200"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="mb-2 flex items-center gap-2 font-semibold text-emerald-300">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>Updated library.vault is downloaded</span>
             </div>
-            <ol className="list-decimal space-y-1 pl-5 text-xs text-[var(--text-muted)]">
-              <li>Drag the exported <code className="text-[var(--text)]">Music/</code> and <code className="text-[var(--text)]">covers/</code> files into your Cloudflare R2 bucket (overwrite if updating existing songs).</li>
-              <li>Replace <code className="text-[var(--text)]">public/library.vault</code> in your <code className="text-[var(--text)]">UmerAzmi/ua-music</code> repo and commit to <code className="text-[var(--text)]">main</code>. GitHub Pages updates automatically.</li>
+
+            <ol className="list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-[var(--text-muted)]">
+              <li>
+                Drag the exported <code className="text-[var(--text)]">Music/</code> and <code className="text-[var(--text)]">covers/</code> files into your Cloudflare R2 bucket (overwrite if updating existing songs).
+              </li>
+              <li>
+                Open GitHub below, drag in your downloaded <code className="text-[var(--text)]">library.vault</code>, paste the commit message, and commit to <code className="text-[var(--text)]">main</code>. GitHub Pages updates automatically.
+              </li>
             </ol>
+
+            <div className="mt-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-emerald-500/25 bg-black/25 px-3 py-2">
+                <span className="font-mono-code shrink-0 text-[9px] font-bold tracking-wider text-emerald-300/80 uppercase">
+                  Commit
+                </span>
+                <code className="font-mono-code min-w-0 flex-1 truncate text-[11px] text-[var(--text)]">
+                  {suggestedCommit || 'Update library.vault'}
+                </code>
+                <button
+                  type="button"
+                  onClick={handleCopyCommit}
+                  className="font-mono-code inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 text-[10px] font-bold text-emerald-200 uppercase transition hover:bg-emerald-500/25"
+                >
+                  {copiedCommit ? (
+                    <>
+                      <Check className="h-3 w-3" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" /> Copy
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <a
+                href="https://github.com/UmerAzmi/ua-music/upload/main/public"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono-code inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-emerald-500/20 px-4 text-[10px] font-bold tracking-[0.1em] text-emerald-200 uppercase ring-1 ring-emerald-500/40 transition hover:bg-emerald-500/30"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Open GitHub Upload</span>
+              </a>
+            </div>
           </div>
         )}
 
@@ -972,37 +1075,23 @@ export function VaultEditorPage() {
                             </button>
                           </div>
 
-                          {/* Existing track picker when in Update mode */}
+                          {/* Existing track searchable picker when in Update mode */}
                           {item.mode === 'update' && (
-                            <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3">
-                              <label className="font-mono-code mb-1 block text-[10px] font-bold tracking-wider text-amber-300 uppercase">
-                                Updating Library Track
-                              </label>
-                              <select
-                                value={item.matchedSongId || ''}
-                                onChange={(e) => {
-                                  const chosen = librarySongs.find((s) => s.id === e.target.value);
-                                  if (chosen) {
-                                    updateStaged(item.localId, {
-                                      matchedSongId: chosen.id,
-                                      outputBaseName: chosen.filename
-                                        ? sanitizeFilenamePart(chosen.filename.replace(/\.[^.]+$/, ''))
-                                        : item.outputBaseName,
-                                      mp3Url: chosen.url,
-                                      coverUrl: chosen.cover || '',
-                                      duration: item.duration || chosen.duration || 0,
-                                    });
-                                  }
-                                }}
-                                className="h-9 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] px-2.5 text-xs text-[var(--text)] focus:border-[var(--accent-border)] focus:outline-none"
-                              >
-                                {librarySongs.map((s) => (
-                                  <option key={s.id} value={s.id}>
-                                    {s.artist ? `${s.artist} - ` : ''}{s.title}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
+                            <TrackMatchPicker
+                              songs={librarySongs}
+                              selectedId={item.matchedSongId}
+                              onSelect={(chosen) => {
+                                updateStaged(item.localId, {
+                                  matchedSongId: chosen.id,
+                                  outputBaseName: chosen.filename
+                                    ? sanitizeFilenamePart(chosen.filename.replace(/\.[^.]+$/, ''))
+                                    : item.outputBaseName,
+                                  mp3Url: chosen.url,
+                                  coverUrl: chosen.cover || '',
+                                  duration: item.duration || chosen.duration || 0,
+                                });
+                              }}
+                            />
                           )}
 
                           {/* Core Metadata Fields */}
@@ -1459,6 +1548,182 @@ export function VaultEditorPage() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TrackMatchPicker({
+  songs,
+  selectedId,
+  onSelect,
+}: {
+  songs: Song[];
+  selectedId: string | null;
+  onSelect: (song: Song) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const boxRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const selected = useMemo(
+    () => songs.find((s) => s.id === selectedId) || null,
+    [songs, selectedId]
+  );
+
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return songs.slice(0, 40);
+    const hits: Song[] = [];
+    for (const s of songs) {
+      if (
+        s.title.toLowerCase().includes(q) ||
+        (s.artist || '').toLowerCase().includes(q) ||
+        (s.album || '').toLowerCase().includes(q) ||
+        (s.filename || '').toLowerCase().includes(q)
+      ) {
+        hits.push(s);
+        if (hits.length >= 40) break;
+      }
+    }
+    return hits;
+  }, [songs, query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => searchRef.current?.focus(), 20);
+    const onDocClick = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={boxRef} className="relative rounded-xl border border-amber-500/25 bg-amber-500/5 p-3">
+      <span className="font-mono-code mb-1.5 block text-[10px] font-bold tracking-wider text-amber-300 uppercase">
+        Updating Library Track
+      </span>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] px-3 text-left text-xs text-[var(--text)] transition-colors hover:border-amber-500/45 focus:border-[var(--accent-border)] focus:outline-none"
+      >
+        <span className="flex min-w-0 items-center gap-2.5">
+          {selected?.cover ? (
+            <img
+              src={selected.cover}
+              alt=""
+              className="h-6 w-6 shrink-0 rounded object-cover"
+            />
+          ) : (
+            <Music2 className="h-4 w-4 shrink-0 text-[var(--text-subtle)]" />
+          )}
+          <span className="truncate font-medium">
+            {selected
+              ? `${selected.artist ? `${selected.artist} - ` : ''}${selected.title}`
+              : 'Select an existing track...'}
+          </span>
+        </span>
+        <ChevronDown
+          className={cn(
+            'h-4 w-4 shrink-0 text-[var(--text-subtle)] transition-transform duration-150',
+            open && 'rotate-180'
+          )}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute inset-x-0 top-[calc(100%+6px)] z-40 overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)]/97 p-2 shadow-[0_18px_48px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+          <div className="relative mb-2 flex items-center">
+            <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[var(--text-subtle)]" />
+            <input
+              ref={searchRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search title, artist, album..."
+              className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] pr-8 pl-8.5 text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:border-[var(--accent-border)] focus:outline-none"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  searchRef.current?.focus();
+                }}
+                aria-label="Clear search"
+                className="absolute right-2 flex h-5 w-5 items-center justify-center rounded-full text-[var(--text-subtle)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-60 overflow-y-auto">
+            {matches.length === 0 ? (
+              <div className="px-3 py-4 text-center text-xs text-[var(--text-subtle)]">
+                No tracks match &ldquo;{query}&rdquo;
+              </div>
+            ) : (
+              matches.map((s) => {
+                const isSelected = s.id === selectedId;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      onSelect(s);
+                      setOpen(false);
+                      setQuery('');
+                    }}
+                    className={cn(
+                      'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors',
+                      isSelected
+                        ? 'bg-amber-500/18 font-semibold text-amber-200'
+                        : 'text-[var(--text)] hover:bg-[var(--surface-hover)]/75'
+                    )}
+                  >
+                    <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md bg-[var(--surface-2)]">
+                      {s.cover ? (
+                        <img src={s.cover} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-[var(--text-subtle)]">
+                          <Music2 className="h-3.5 w-3.5" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate">{s.title}</div>
+                      <div className="truncate text-[10.5px] text-[var(--text-muted)]">
+                        {s.artist || 'Unknown Artist'}
+                        {s.album ? ` · ${s.album}` : ''}
+                      </div>
+                    </div>
+                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-amber-300" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+          {!query.trim() && songs.length > 40 && (
+            <div className="font-mono-code border-t border-[var(--border)] px-2 pt-1.5 text-center text-[9.5px] text-[var(--text-subtle)]">
+              Showing 40 of {songs.length} tracks. Type to search all.
+            </div>
+          )}
         </div>
       )}
     </div>
